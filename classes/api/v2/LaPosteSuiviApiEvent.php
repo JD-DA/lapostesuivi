@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class Event
+ * Class LaPosteSuiviApiEvent
  */
-class Event
+class LaPosteSuiviApiEvent
 {
 
     /** @var int */

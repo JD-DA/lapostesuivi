@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class Response
+ * Class LaPosteSuiviApiResponse
  */
-class Response
+class LaPosteSuiviApiResponse
 {
 
     /** @var string */
@@ -30,7 +30,7 @@ class Response
     /** @var string */
     protected $id_ship;
 
-    /** @var Shipment */
+    /** @var LaPosteSuiviApiShipment */
     protected $shipment;
 
     /**
@@ -114,7 +114,7 @@ class Response
     }
 
     /**
-     * @return Shipment
+     * @return LaPosteSuiviApiShipment
      */
     public function getShipment()
     {
@@ -126,7 +126,7 @@ class Response
      */
     public function setShipment($data)
     {
-        $shipment = new Shipment();
+        $shipment = new LaPosteSuiviApiShipment();
         foreach ($data as $parameter => $value) {
             if (method_exists($shipment, 'set'.$parameter)) {
                 $shipment->{'set'.$parameter}($value);
@@ -157,11 +157,11 @@ class Response
     /**
      * Most recent event (the API returns events newest first).
      *
-     * @return Event|null
+     * @return LaPosteSuiviApiEvent|null
      */
     public function getLastEvent()
     {
-        if (!$this->shipment instanceof Shipment) {
+        if (!$this->shipment instanceof LaPosteSuiviApiShipment) {
             return null;
         }
 
@@ -180,7 +180,7 @@ class Response
      */
     public function isDelivered()
     {
-        return $this->shipment instanceof Shipment && $this->shipment->isIsFinal();
+        return $this->shipment instanceof LaPosteSuiviApiShipment && $this->shipment->isIsFinal();
     }
 
     /**
@@ -188,13 +188,13 @@ class Response
      */
     public function getTrackingUrl()
     {
-        if ($this->shipment instanceof Shipment && $this->shipment->getUrl()) {
+        if ($this->shipment instanceof LaPosteSuiviApiShipment && $this->shipment->getUrl()) {
             return $this->shipment->getUrl();
         }
 
         return sprintf(
             'https://www.laposte.fr/outils/suivre-vos-envois?code=%s',
-            urlencode($this->shipment instanceof Shipment ? $this->shipment->getIdShip() : $this->id_ship)
+            urlencode($this->shipment instanceof LaPosteSuiviApiShipment ? $this->shipment->getIdShip() : $this->id_ship)
         );
     }
 
@@ -213,7 +213,7 @@ class Response
     }
 
     /**
-     * @return Event
+     * @return LaPosteSuiviApiEvent
      */
     public function getCurrentEvent()
     {

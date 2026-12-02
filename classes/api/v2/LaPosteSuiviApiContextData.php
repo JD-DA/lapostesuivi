@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class ContextData
+ * Class LaPosteSuiviApiContextData
  */
-class ContextData
+class LaPosteSuiviApiContextData
 {
 
     /** @var int[] */

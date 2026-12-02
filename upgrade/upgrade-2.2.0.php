@@ -33,5 +33,8 @@ function upgrade_module_2_2_0($module)
         );
     }
 
+    // The module no longer creates its own SuperAdmin account: disable the one created by older versions.
+    LaPosteSuiviEmployee::disableLegacyAccount();
+
     return $module->registerHooks();
 }

@@ -69,7 +69,7 @@ class LaPosteSuiviTracker
         $requests = array();
         foreach ($orders as $id_order => $tracking_number) {
             try {
-                $requests[$id_order] = new Request($tracking_number);
+                $requests[$id_order] = new LaPosteSuiviApiRequest($tracking_number);
             } catch (InvalidArgumentException $exception) {
                 $this->log('> Order #'.(int)$id_order.' skipped, invalid tracking number "'.$tracking_number.'".');
             }
@@ -113,7 +113,7 @@ class LaPosteSuiviTracker
     /**
      * @param int $id_order
      * @param string $tracking_number
-     * @param Response $response
+     * @param LaPosteSuiviApiResponse $response
      * @param int $id_order_state_shipped
      * @param int $id_order_state_delivered
      * @param int $id_employee
@@ -123,7 +123,7 @@ class LaPosteSuiviTracker
     protected function handleResponse(
         $id_order,
         $tracking_number,
-        Response $response,
+        LaPosteSuiviApiResponse $response,
         $id_order_state_shipped,
         $id_order_state_delivered,
         $id_employee
@@ -191,7 +191,7 @@ class LaPosteSuiviTracker
      */
     public static function refresh($tracking_number)
     {
-        $response = LaPosteSuiviWebService::callV2(new Request($tracking_number));
+        $response = LaPosteSuiviWebService::callV2(new LaPosteSuiviApiRequest($tracking_number));
 
         if ($response && $response->isSuccessful()) {
             self::saveResponse($response, $tracking_number);
@@ -201,13 +201,13 @@ class LaPosteSuiviTracker
     }
 
     /**
-     * @param Response $response
+     * @param LaPosteSuiviApiResponse $response
      * @param string|null $tracking_number The number the merchant typed, used as key in database.
      * @return bool
      * @throws PrestaShopDatabaseException
      * @throws PrestaShopException
      */
-    public static function saveResponse(Response $response, $tracking_number = null)
+    public static function saveResponse(LaPosteSuiviApiResponse $response, $tracking_number = null)
     {
         $event = $response->getLastEvent();
         if (!$event) {

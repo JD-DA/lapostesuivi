@@ -47,18 +47,13 @@ class LaPosteSuiviTools
     }
 
     /**
+     * Random token protecting the cron task URL.
+     *
      * @return string
      */
-    public static function generateRandomPassword()
+    public static function generateToken()
     {
-        $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-
-        $password = Tools::substr(str_shuffle($chars), 0, 8);
-        $password .= Tools::substr(str_shuffle($chars), 0, 8);
-        $password .= Tools::substr(str_shuffle($chars), 0, 8);
-        $password .= Tools::substr(str_shuffle($chars), 0, 8);
-
-        return $password;
+        return bin2hex(random_bytes(16));
     }
 
     /**

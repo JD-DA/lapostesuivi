@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class Shipment
+ * Class LaPosteSuiviApiShipment
  */
-class Shipment
+class LaPosteSuiviApiShipment
 {
 
     /** @var string */
@@ -36,13 +36,13 @@ class Shipment
     /** @var DateTime */
     protected $delivery_date;
 
-    /** @var Timeline[] */
+    /** @var LaPosteSuiviApiTimeline[] */
     protected $timeline;
 
-    /** @var Event[] */
+    /** @var LaPosteSuiviApiEvent[] */
     protected $event;
 
-    /** @var ContextData */
+    /** @var LaPosteSuiviApiContextData */
     protected $context_data;
 
     /** @var string */
@@ -171,7 +171,7 @@ class Shipment
     }
 
     /**
-     * @return Timeline[]
+     * @return LaPosteSuiviApiTimeline[]
      */
     public function getTimeline()
     {
@@ -186,7 +186,7 @@ class Shipment
         $timelines = array();
 
         foreach ($data as $row) {
-            $timeline = new Timeline();
+            $timeline = new LaPosteSuiviApiTimeline();
 
             foreach ($row as $parameter => $value) {
                 if (method_exists($timeline, 'set'.$parameter)) {
@@ -201,7 +201,7 @@ class Shipment
     }
 
     /**
-     * @return Event[]
+     * @return LaPosteSuiviApiEvent[]
      */
     public function getEvent()
     {
@@ -216,7 +216,7 @@ class Shipment
         $events = array();
 
         foreach ($data as $row) {
-            $event = new Event();
+            $event = new LaPosteSuiviApiEvent();
 
             foreach ($row as $parameter => $value) {
                 if (method_exists($event, 'set'.$parameter)) {
@@ -231,7 +231,7 @@ class Shipment
     }
 
     /**
-     * @return ContextData
+     * @return LaPosteSuiviApiContextData
      */
     public function getContextData()
     {
@@ -243,7 +243,7 @@ class Shipment
      */
     public function setContextData($data)
     {
-        $context_data = new ContextData();
+        $context_data = new LaPosteSuiviApiContextData();
         foreach ($data as $parameter => $value) {
             if (method_exists($context_data, 'set'.$parameter)) {
                 $context_data->{'set'.$parameter}($value);

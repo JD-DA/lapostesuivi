@@ -94,8 +94,8 @@ class LaPosteSuiviWebService extends ObjectModel
      ---------------------------------------------------------------------------------------------------------------- */
 
     /**
-     * @param Request $request
-     * @return Response|null
+     * @param LaPosteSuiviApiRequest $request
+     * @return LaPosteSuiviApiResponse|null
      * @throws Exception
      */
     public static function callV2($request)
@@ -109,8 +109,8 @@ class LaPosteSuiviWebService extends ObjectModel
      * Call the API for each request, in parallel. A failing request returns a Response with an error return code,
      * it never stops the other ones.
      *
-     * @param Request[] $requests
-     * @return Response[] Same keys as $requests
+     * @param LaPosteSuiviApiRequest[] $requests
+     * @return LaPosteSuiviApiResponse[] Same keys as $requests
      * @throws Exception When the API key is missing
      */
     public static function callMultipleV2($requests)
@@ -187,7 +187,7 @@ class LaPosteSuiviWebService extends ObjectModel
         $responses = array();
 
         foreach ($results as $id => $result) {
-            $response = new Response();
+            $response = new LaPosteSuiviApiResponse();
             $data = json_decode((string)$result['body'], true);
 
             if (!is_array($data)) {

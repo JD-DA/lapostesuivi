@@ -5,30 +5,41 @@
  * @license   CC BY-SA 4.0
  */
 
-/**
- * @param string $class_name
- */
-function laPosteSuiviAutoLoader($class_name)
-{
-    $folders_path = array(
-        _PS_MODULE_DIR_.'lapostesuivi/classes/',
-        _PS_MODULE_DIR_.'lapostesuivi/interfaces/',
-    );
-
-    foreach ($folders_path as $dir) {
-        $recursive_iterator_iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir),
-            RecursiveIteratorIterator::SELF_FIRST
-        );
-
-        foreach ($recursive_iterator_iterator as $file) {
-            /** @var SplFileObject $file */
-            if (Tools::strtolower($file->getBasename('.php')) == Tools::strtolower($class_name)) {
-                require_once $file->getRealPath();
-                break;
-            }
-        }
-    }
+if (!defined('_PS_VERSION_')) {
+    exit;
 }
 
-spl_autoload_register('laPosteSuiviAutoLoader');
+if (!function_exists('laPosteSuiviAutoLoader')) {
+    /**
+     * Load the classes of the module from a fixed class map.
+     *
+     * @param string $class_name
+     */
+    function laPosteSuiviAutoLoader($class_name)
+    {
+        static $class_map = array(
+            'LaPosteSuiviConstantInterface' => 'interfaces/LaPosteSuiviConstantInterface.php',
+            'LaPosteSuiviEmployee' => 'classes/LaPosteSuiviEmployee.php',
+            'LaPosteSuiviOrder' => 'classes/LaPosteSuiviOrder.php',
+            'LaPosteSuiviOrderState' => 'classes/LaPosteSuiviOrderState.php',
+            'LaPosteSuiviTab' => 'classes/LaPosteSuiviTab.php',
+            'LaPosteSuiviTools' => 'classes/LaPosteSuiviTools.php',
+            'LaPosteSuiviTracker' => 'classes/LaPosteSuiviTracker.php',
+            'LaPosteSuiviWebService' => 'classes/LaPosteSuiviWebService.php',
+            'LaPosteSuiviHooksHandler' => 'classes/handlers/LaPosteSuiviHooksHandler.php',
+            'LaPosteSuiviConfigurationHandler' => 'classes/handlers/LaPosteSuiviConfigurationHandler.php',
+            'LaPosteSuiviApiContextData' => 'classes/api/v2/LaPosteSuiviApiContextData.php',
+            'LaPosteSuiviApiEvent' => 'classes/api/v2/LaPosteSuiviApiEvent.php',
+            'LaPosteSuiviApiRequest' => 'classes/api/v2/LaPosteSuiviApiRequest.php',
+            'LaPosteSuiviApiResponse' => 'classes/api/v2/LaPosteSuiviApiResponse.php',
+            'LaPosteSuiviApiShipment' => 'classes/api/v2/LaPosteSuiviApiShipment.php',
+            'LaPosteSuiviApiTimeline' => 'classes/api/v2/LaPosteSuiviApiTimeline.php',
+        );
+
+        if (isset($class_map[$class_name])) {
+            require_once dirname(dirname(__FILE__)).'/'.$class_map[$class_name];
+        }
+    }
+
+    spl_autoload_register('laPosteSuiviAutoLoader');
+}

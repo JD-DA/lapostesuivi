@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class Timeline
+ * Class LaPosteSuiviApiTimeline
  */
-class Timeline
+class LaPosteSuiviApiTimeline
 {
 
     /** @var string */
