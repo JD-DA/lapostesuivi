@@ -189,7 +189,9 @@ class Shipment
             $timeline = new Timeline();
 
             foreach ($row as $parameter => $value) {
-                $timeline->{'set'.$parameter}($value);
+                if (method_exists($timeline, 'set'.$parameter)) {
+                    $timeline->{'set'.$parameter}($value);
+                }
             }
 
             $timelines[] = $timeline;
@@ -217,7 +219,9 @@ class Shipment
             $event = new Event();
 
             foreach ($row as $parameter => $value) {
-                $event->{'set'.$parameter}($value);
+                if (method_exists($event, 'set'.$parameter)) {
+                    $event->{'set'.$parameter}($value);
+                }
             }
 
             $events[] = $event;
@@ -241,7 +245,9 @@ class Shipment
     {
         $context_data = new ContextData();
         foreach ($data as $parameter => $value) {
-            $context_data->{'set'.$parameter}($value);
+            if (method_exists($context_data, 'set'.$parameter)) {
+                $context_data->{'set'.$parameter}($value);
+            }
         }
 
         $this->context_data = $context_data;

@@ -65,7 +65,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $this->name = 'lapostesuivi';
         $this->tab = 'shipping_logistics';
-        $this->version = '2.1.0';
+        $this->version = '2.2.0';
         $this->author = 'debuss-a';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -143,6 +143,16 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     }
 
     /**
+     * Register the hooks of the module (used by the upgrade scripts).
+     *
+     * @return bool
+     */
+    public function registerHooks()
+    {
+        return $this->hooks_handler->setHooks(self::UPDATE);
+    }
+
+    /**
      * @param string|array $errors
      */
     public function addErrors($errors)
@@ -194,11 +204,11 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         $success &= Configuration::updateValue('LPS_X_OKAPI_KEY', Tools::getValue('LPS_X_OKAPI_KEY'));
         $success &= Configuration::updateValue(
             'LPS_SELECTED_CARRIERS',
-            serialize(Tools::getValue('carriers_selected'))
+            serialize(array_map('intval', (array)Tools::getValue('carriers_selected')))
         );
         $success &= Configuration::updateValue(
-            'PLS_SELECTED_STATUS',
-            serialize(Tools::getValue('status_selected'))
+            'LPS_SELECTED_STATUS',
+            serialize(array_map('intval', (array)Tools::getValue('status_selected')))
         );
         $success &= Configuration::updateValue('LPS_TRACKING_DEADLINE', Tools::getValue('LPS_TRACKING_DEADLINE'));
         $success &= Configuration::updateValue('LPS_EMPLOYEE_ID', Tools::getValue('LPS_EMPLOYEE_ID'));

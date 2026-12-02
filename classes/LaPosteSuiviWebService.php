@@ -38,11 +38,6 @@ class LaPosteSuiviWebService extends ObjectModel
 
     public $tracking_number;
 
-    protected $product = 'suivi';
-    protected $version = 'v1';
-    protected $response;
-    protected $response_code;
-
     public static $definition = array(
         'table' => 'lapostesuivi',
         'primary' => 'id_lapostesuivi',
@@ -95,268 +90,198 @@ class LaPosteSuiviWebService extends ObjectModel
     }
 
     /* -----------------------------------------------------------------------------------------------------------------
-     | API V2
+     | API V2 (the v1 API has been shut down by La Poste)
      ---------------------------------------------------------------------------------------------------------------- */
 
     /**
      * @param Request $request
-     * @return Response
-     * @throws InvalidArgumentException
-     * @throws PrestaShopDatabaseException
+     * @return Response|null
      * @throws Exception
      */
-    public function callV2($request)
+    public static function callV2($request)
     {
-        return reset($this->callMultipleV2([$request]));
+        $responses = self::callMultipleV2(array($request));
+
+        return $responses ? reset($responses) : null;
     }
 
     /**
-     * @param Request[]|null $requests
-     * @return Response[]
-     * @throws InvalidArgumentException
-     * @throws PrestaShopDatabaseException
-     * @throws Exception
+     * Call the API for each request, in parallel. A failing request returns a Response with an error return code,
+     * it never stops the other ones.
+     *
+     * @param Request[] $requests
+     * @return Response[] Same keys as $requests
+     * @throws Exception When the API key is missing
      */
-    public static function callMultipleV2($requests = null)
+    public static function callMultipleV2($requests)
     {
         $x_okapi_key = Configuration::get('LPS_X_OKAPI_KEY');
         if (!$x_okapi_key) {
             throw new Exception('Missing X-Okapi-Key.');
-        } elseif (Tools::strlen($x_okapi_key) !== 64) {
-            throw new Exception('Wrong X-Okapi-Key, it is supposed to be 64 characters long.');
         }
 
-        if (!$requests || !is_array($requests)) {
-            $requests = array();
-
-            foreach (LaPosteSuiviWebService::getOrdersToTrack() as $id_order => $tracking) {
-                $requests[$id_order] = new Request($tracking);
-            }
+        if (!is_array($requests) || !count($requests)) {
+            return array();
         }
 
-        $multi_curl = array();
         $results = array();
 
-        $curl = curl_multi_init();
+        // Small batches to stay polite with the API.
+        foreach (array_chunk($requests, 10, true) as $chunk) {
+            $multi_curl = array();
+            $curl = curl_multi_init();
 
-        foreach ($requests as $id => $request) {
-            $multi_curl[$id] = curl_init();
+            foreach ($chunk as $id => $request) {
+                $multi_curl[$id] = curl_init();
 
-            curl_setopt($multi_curl[$id], CURLOPT_USERAGENT, self::USER_AGENT);
-            curl_setopt($multi_curl[$id], CURLOPT_RETURNTRANSFER, 1);
-            curl_setopt($multi_curl[$id], CURLOPT_SSL_VERIFYHOST, 0);
-            curl_setopt($multi_curl[$id], CURLOPT_SSL_VERIFYPEER, 0);
-            curl_setopt($multi_curl[$id], CURLOPT_URL, sprintf(
-                '%s/suivi/v2/idships/%s?lang=%s',
-                self::ENDPOINT,
-                $request->getId(),
-                $request->getLang()
-            ));
-            curl_setopt($multi_curl[$id], CURLOPT_HTTPHEADER, array(
-                'X-Okapi-Key: '.$x_okapi_key,
-                'Accept: application/json',
-                'X-Forwarded-For: '.$request->getIpAddress()
-            ));
+                curl_setopt_array($multi_curl[$id], array(
+                    CURLOPT_USERAGENT => self::USER_AGENT,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 10,
+                    CURLOPT_TIMEOUT => 30,
+                    CURLOPT_URL => sprintf(
+                        '%s/suivi/v2/idships/%s?lang=%s',
+                        self::ENDPOINT,
+                        rawurlencode($request->getId()),
+                        $request->getLang()
+                    ),
+                    CURLOPT_HTTPHEADER => array(
+                        'X-Okapi-Key: '.$x_okapi_key,
+                        'Accept: application/json',
+                        'X-Forwarded-For: '.$request->getIpAddress(),
+                    ),
+                ));
 
-            curl_multi_add_handle($curl, $multi_curl[$id]);
+                curl_multi_add_handle($curl, $multi_curl[$id]);
+            }
+
+            do {
+                $status = curl_multi_exec($curl, $running);
+                if ($running) {
+                    curl_multi_select($curl);
+                }
+            } while ($running && $status == CURLM_OK);
+
+            // curl_error() is empty for handles run by curl_multi, read the transfer results instead.
+            $errors = array();
+            while ($info = curl_multi_info_read($curl)) {
+                if ($info['result'] !== CURLE_OK) {
+                    $errors[(int)array_search($info['handle'], $multi_curl, true)] = curl_strerror($info['result']);
+                }
+            }
+
+            foreach ($multi_curl as $id => $ch) {
+                $results[$id] = array(
+                    'body' => curl_multi_getcontent($ch),
+                    'http_code' => (int)curl_getinfo($ch, CURLINFO_HTTP_CODE),
+                    'error' => isset($errors[$id]) ? 'cURL error: '.$errors[$id] : curl_error($ch),
+                );
+
+                curl_multi_remove_handle($curl, $ch);
+                curl_close($ch);
+            }
+
+            curl_multi_close($curl);
         }
-
-        $index = null;
-        do {
-            curl_multi_exec($curl, $index);
-        } while ($index > 0);
-
-        foreach ($multi_curl as $key => $ch) {
-            $results[$key] = curl_multi_getcontent($ch);
-
-            curl_multi_remove_handle($curl, $ch);
-        }
-
-        curl_multi_close($curl);
 
         $responses = array();
 
-        foreach ($results as $id_order => $result) {
-            $result = json_decode($result, true);
-            if ($result === null) {
-                throw new Exception('Unable to json_decode response from the API.');
-            }
-
+        foreach ($results as $id => $result) {
             $response = new Response();
+            $data = json_decode((string)$result['body'], true);
 
-            foreach ($result as $parameter => $value) {
-                $response->{'set'.ucfirst($parameter)}($value);
+            if (!is_array($data)) {
+                $response->setReturnCode($result['http_code'] ?: 0);
+                $response->setReturnMessage(
+                    $result['error'] ?: 'Invalid response from the API (HTTP '.$result['http_code'].').'
+                );
+                $responses[$id] = $response;
+                continue;
             }
 
-            if (!$response->getIdShip()) {
+            foreach ($data as $parameter => $value) {
+                $setter = 'set'.ucfirst($parameter);
+                if (method_exists($response, $setter)) {
+                    $response->{$setter}($value);
+                }
+            }
+
+            if (!$response->getReturnCode()) {
+                $response->setReturnCode($result['http_code']);
+            }
+
+            if (!$response->getIdShip() && $response->getShipment()) {
                 $response->setIdShip($response->getShipment()->getIdShip());
             }
 
-            $responses[$id_order] = $response;
+            $responses[$id] = $response;
         }
 
         return $responses;
     }
 
-    /* -----------------------------------------------------------------------------------------------------------------
-     | API V1
-     ---------------------------------------------------------------------------------------------------------------- */
-
     /**
-     * @return string Web service URI according to product and version
-     * @throws Exception
-     */
-    protected function getUri()
-    {
-        if (is_array($this->code) && !count($this->code) ||
-            !is_array($this->code) && Tools::strlen($this->code) < 9) {
-            throw new Exception('No orders to track.');
-        }
-
-        return sprintf(
-            '%s/%s/%s/%s',
-            self::ENDPOINT,
-            $this->product,
-            $this->version,
-            is_array($this->code) ?
-                'list?codes='.implode(',', $this->code) : $this->code
-        );
-    }
-
-    /**
-     * @return $this
-     * @throws Exception
-     */
-    public function call()
-    {
-        $x_okapi_key = Configuration::get('LPS_X_OKAPI_KEY');
-
-        if (!$x_okapi_key) {
-            throw new Exception('Missing X-Okapi-Key.');
-        } elseif (Tools::strlen($x_okapi_key) !== 64) {
-            throw new Exception('Wrong X-Okapi-Key, it is supposed to be 64 characters long.');
-        }
-
-        $curl = curl_init();
-
-        curl_setopt($curl, CURLOPT_USERAGENT, self::USER_AGENT);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, 0);
-        curl_setopt($curl, CURLOPT_URL, $this->getUri());
-        curl_setopt($curl, CURLOPT_HTTPHEADER, array(
-            'X-Okapi-Key: '.$x_okapi_key
-        ));
-
-        $this->response = Tools::jsonDecode(curl_exec($curl), 1);
-        $this->response_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-
-        curl_close($curl);
-
-        return $this;
-    }
-
-    /**
-     * @param array $codes A list of tracking numbers
-     * @return LaPosteSuiviWebService
-     * @throws Exception
-     */
-    public static function callMultiple($codes = null)
-    {
-        if (!$codes || !is_array($codes)) {
-            $codes = LaPosteSuiviWebService::getOrdersToTrack();
-        }
-
-        $code_chunks = array_chunk($codes, 25, true);
-
-        $tracking = new self();
-        foreach ($code_chunks as $chunk) {
-            $temp_tracking = new self();
-            $temp_tracking->code = (array)$chunk;
-            $temp_tracking->call();
-
-            $tracking->code = (array)$tracking->code + $temp_tracking->code;
-            $tracking->response = array_merge((array)$tracking->response, $temp_tracking->response);
-        }
-
-        return $tracking;
-    }
-
-    /**
-     * @return array
-     */
-    public function getResponse()
-    {
-        if (is_array($this->code) && count($this->code) && is_array($this->response) && count($this->response)) {
-            $this->response = array_combine(array_keys($this->code), $this->response);
-        }
-
-        return (array)$this->response;
-    }
-
-    /**
-     * @return int
-     */
-    public function getResponseCode()
-    {
-        return $this->response_code;
-    }
-
-    /**
-     * Check if an order has been tracked within a certain range of time.
+     * True when this tracking number was never tracked, or not during the last X hours.
      *
      * @param int $hours
-     * @return int
+     * @return bool
      */
-    public function hasBeenTrackedDuringTheLastXHours($hours = 4)
+    public function needsRefresh($hours = 4)
     {
-        return (int)Db::getInstance()->getValue(
-            'SELECT `id_lapostesuivi`
-            FROM `'._DB_PREFIX_.'lapostesuivi`
-            WHERE `code` = "'.pSQL($this->code).'"
-            AND `date_upd` < DATE_ADD(NOW(), INTERVAL - '.max(1, (int)$hours).' HOUR)'
-        );
+        if (!Validate::isLoadedObject($this)) {
+            return true;
+        }
+
+        return strtotime($this->date_upd) < time() - max(1, (int)$hours) * 3600;
     }
 
     /**
-     * @return array
+     * Orders to track: placed with a selected carrier, recent enough, with a tracking number, and not in an
+     * excluded or "delivered" order state.
+     *
+     * @return array id_order => tracking number
      * @throws PrestaShopDatabaseException
      */
     public static function getOrdersToTrack()
     {
         $carriers_references = Tools::unSerialize(Configuration::get('LPS_SELECTED_CARRIERS'));
-        $deadline = Configuration::get('LPS_TRACKING_DEADLINE');
+        $deadline = (int)Configuration::get('LPS_TRACKING_DEADLINE');
 
         if (!is_array($carriers_references) || !count($carriers_references)) {
             return array();
         }
 
-        $carriers_ids = LaPosteSuiviTools::arrayColumn(Db::getInstance()->executeS(
-            'SELECT `id_carrier`
-            FROM `'._DB_PREFIX_.'carrier`
-            WHERE `id_reference`  IN ('.implode(', ', array_map('intval', $carriers_references)).')'
-        ), 'id_carrier');
-
-        $orders_ids = Db::getInstance()->executeS(
-            'SELECT `id_order`, `shipping_number`
-            FROM `'._DB_PREFIX_.'orders`
-            WHERE `id_carrier` IN ('.implode(', ', array_map('intval', $carriers_ids)).')
-            AND `date_add` > DATE_ADD(NOW(), INTERVAL - '.max(7, (int)$deadline).' DAY)
-            AND `shipping_number` IS NOT NULL
-            AND `shipping_number` != ""
-            ORDER BY `id_order`'
-        );
-
-        if (!is_array($orders_ids) || !count($orders_ids)) {
-            return array();
+        $excluded_states = Tools::unSerialize(Configuration::get('LPS_SELECTED_STATUS'));
+        $excluded_states = is_array($excluded_states) ? array_map('intval', $excluded_states) : array();
+        if ((int)Configuration::get('LPS_DELIVERED_ORDER_STATE')) {
+            $excluded_states[] = (int)Configuration::get('LPS_DELIVERED_ORDER_STATE');
         }
 
-        return array_combine(
-            LaPosteSuiviTools::arrayColumn($orders_ids, 'id_order'),
-            array_map(function ($number) {
-                return str_replace(' ', '', $number);
-            }, LaPosteSuiviTools::arrayColumn($orders_ids, 'shipping_number'))
+        // Since PrestaShop 1.7.7 the tracking number only lives in order_carrier (orders.shipping_number is gone
+        // in PrestaShop 8). Keep the most recent order_carrier of each order.
+        $rows = Db::getInstance()->executeS(
+            'SELECT o.`id_order`, oc.`tracking_number`
+            FROM `'._DB_PREFIX_.'orders` o
+            INNER JOIN `'._DB_PREFIX_.'carrier` c ON (c.`id_carrier` = o.`id_carrier`)
+            INNER JOIN `'._DB_PREFIX_.'order_carrier` oc ON (oc.`id_order_carrier` = (
+                SELECT MAX(oc2.`id_order_carrier`)
+                FROM `'._DB_PREFIX_.'order_carrier` oc2
+                WHERE oc2.`id_order` = o.`id_order`
+                AND oc2.`tracking_number` != ""
+            ))
+            WHERE c.`id_reference` IN ('.implode(', ', array_map('intval', $carriers_references)).')
+            AND o.`date_add` > DATE_ADD(NOW(), INTERVAL - '.max(7, $deadline).' DAY)
+            '.(count($excluded_states) ? 'AND o.`current_state` NOT IN ('.implode(', ', $excluded_states).')' : '').'
+            '.Shop::addSqlRestriction(false, 'o').'
+            ORDER BY o.`id_order`'
         );
+
+        $orders = array();
+        foreach ((array)$rows as $row) {
+            $orders[(int)$row['id_order']] = str_replace(' ', '', $row['tracking_number']);
+        }
+
+        return $orders;
     }
 
     /**

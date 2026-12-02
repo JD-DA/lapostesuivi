@@ -90,6 +90,21 @@ class LaPosteSuiviTools
     }
 
     /**
+     * URL of the tracking cron task (module front controller).
+     *
+     * @param array $params Extra parameters
+     * @return string
+     */
+    public static function getCronUrl(array $params = array())
+    {
+        return Context::getContext()->link->getModuleLink(
+            'lapostesuivi',
+            'cron',
+            array_merge(array('token' => Configuration::get('LPS_TOKEN')), $params)
+        );
+    }
+
+    /**
      * Currently active overrides with path.
      *
      * @return array

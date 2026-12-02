@@ -1,0 +1,263 @@
+<?php
+/**
+ * @author    debuss-a <alexandre@common-services.com>
+ * @copyright Copyright (c) 2018 Common-Services
+ * @license   CC BY-SA 4.0
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+/**
+ * Class LaPosteSuiviTracker
+ *
+ * Runs the tracking of the orders (cron task) and refreshes a single tracking number.
+ * Every call goes through the La Poste "Suivi" API v2.
+ */
+class LaPosteSuiviTracker
+{
+
+    /** @var string[] */
+    protected $log = array();
+
+    /**
+     * @return string[]
+     */
+    public function getLog()
+    {
+        return $this->log;
+    }
+
+    /**
+     * @param string $message
+     */
+    protected function log($message)
+    {
+        $this->log[] = $message;
+    }
+
+    /**
+     * Track every order that needs to be tracked and update their order state.
+     *
+     * @return bool False if the tracking could not run at all.
+     */
+    public function run()
+    {
+        $this->log('Tracking started on: '.date('c'));
+
+        LaPosteSuiviTools::cleanOldEntryInDb();
+
+        $id_order_state_shipped = (int)Configuration::get('LPS_SHIPPED_ORDER_STATE');
+        $id_order_state_delivered = (int)Configuration::get('LPS_DELIVERED_ORDER_STATE');
+        if (!$id_order_state_shipped || !$id_order_state_delivered) {
+            $this->log('Tracking cancelled: module configuration is not complete, order states need to be set.');
+
+            return false;
+        }
+
+        $id_employee = $this->getEmployeeId();
+
+        $orders = LaPosteSuiviWebService::getOrdersToTrack();
+        if (!count($orders)) {
+            $this->log('No order to track.');
+            $this->log('Tracking ended on: '.date('c'));
+
+            return true;
+        }
+
+        $requests = array();
+        foreach ($orders as $id_order => $tracking_number) {
+            try {
+                $requests[$id_order] = new Request($tracking_number);
+            } catch (InvalidArgumentException $exception) {
+                $this->log('> Order #'.(int)$id_order.' skipped, invalid tracking number "'.$tracking_number.'".');
+            }
+        }
+
+        try {
+            $responses = LaPosteSuiviWebService::callMultipleV2($requests);
+        } catch (Exception $exception) {
+            $this->log('FATAL ERROR: '.$exception->getMessage());
+
+            return false;
+        }
+
+        foreach ($responses as $id_order => $response) {
+            $this->log('');
+            $this->log('> Order #'.(int)$id_order.' - tracking number '.$orders[$id_order]);
+
+            try {
+                $this->handleResponse(
+                    (int)$id_order,
+                    $orders[$id_order],
+                    $response,
+                    $id_order_state_shipped,
+                    $id_order_state_delivered,
+                    $id_employee
+                );
+            } catch (Exception $exception) {
+                // One failing order must not stop the tracking of the others.
+                $this->log('  ERROR: '.$exception->getMessage());
+            } catch (Error $error) {
+                $this->log('  ERROR: '.$error->getMessage());
+            }
+        }
+
+        $this->log('');
+        $this->log('Tracking ended on: '.date('c'));
+
+        return true;
+    }
+
+    /**
+     * @param int $id_order
+     * @param string $tracking_number
+     * @param Response $response
+     * @param int $id_order_state_shipped
+     * @param int $id_order_state_delivered
+     * @param int $id_employee
+     * @throws PrestaShopDatabaseException
+     * @throws PrestaShopException
+     */
+    protected function handleResponse(
+        $id_order,
+        $tracking_number,
+        Response $response,
+        $id_order_state_shipped,
+        $id_order_state_delivered,
+        $id_employee
+    ) {
+        if (!$response->isSuccessful()) {
+            $this->log(sprintf(
+                '  Skipped: %s - %s',
+                $response->getReturnCode(),
+                $response->getReturnMessage()
+            ));
+
+            return;
+        }
+
+        $event = $response->getLastEvent();
+        $this->log('  '.$event->getDate()->format('d/m/Y').' - '.$event->getCode().' - '.$event->getLabel());
+
+        self::saveResponse($response, $tracking_number);
+
+        $order = new LaPosteSuiviOrder($id_order);
+        if (!Validate::isLoadedObject($order)) {
+            $this->log('  Unable to load the order, its state cannot be changed.');
+
+            return;
+        }
+
+        $current_state = (int)$order->current_state;
+
+        // Never go back: a delivered order stays delivered.
+        if ($current_state == $id_order_state_delivered) {
+            $this->log('  Order already delivered, nothing to do.');
+
+            return;
+        }
+
+        if ($response->isDelivered()) {
+            $new_state = $id_order_state_delivered;
+        } elseif ($current_state != $id_order_state_shipped && !$this->hasBeenInState($id_order, $id_order_state_shipped)) {
+            $new_state = $id_order_state_shipped;
+        } else {
+            $this->log('  Order state unchanged.');
+
+            return;
+        }
+
+        $email_sent = $order->setCurrentState($new_state, $id_employee);
+
+        // setCurrentState() returns the result of the email, check the state itself.
+        $order = new LaPosteSuiviOrder($id_order);
+        if ((int)$order->current_state != $new_state) {
+            $this->log('  ERROR: unable to change the order state to #'.$new_state.'.');
+        } elseif (!$email_sent) {
+            $this->log('  Order state changed to #'.$new_state.' (the email to the customer could not be sent).');
+        } else {
+            $this->log('  Order state changed to #'.$new_state.'.');
+        }
+    }
+
+    /**
+     * Refresh the tracking of a single tracking number and return the saved tracking.
+     *
+     * @param string $tracking_number
+     * @return LaPosteSuiviWebService
+     * @throws Exception
+     */
+    public static function refresh($tracking_number)
+    {
+        $response = LaPosteSuiviWebService::callV2(new Request($tracking_number));
+
+        if ($response && $response->isSuccessful()) {
+            self::saveResponse($response, $tracking_number);
+        }
+
+        return LaPosteSuiviWebService::getInstanceFromTrackingNumber($tracking_number);
+    }
+
+    /**
+     * @param Response $response
+     * @param string|null $tracking_number The number the merchant typed, used as key in database.
+     * @return bool
+     * @throws PrestaShopDatabaseException
+     * @throws PrestaShopException
+     */
+    public static function saveResponse(Response $response, $tracking_number = null)
+    {
+        $event = $response->getLastEvent();
+        if (!$event) {
+            return false;
+        }
+
+        $code = $tracking_number ?: $response->getIdShip();
+
+        $tracking = LaPosteSuiviWebService::getInstanceFromTrackingNumber($code);
+        $tracking->code = $code;
+        $tracking->type = 'Colis';
+        $tracking->status = $event->getCode();
+        $tracking->message = Tools::substr($event->getLabel(), 0, 255);
+        $tracking->link = $response->getTrackingUrl();
+        $tracking->date = $event->getDate()->format('Y-m-d');
+
+        return $tracking->save();
+    }
+
+    /**
+     * @param int $id_order
+     * @param int $id_order_state
+     * @return bool
+     */
+    protected function hasBeenInState($id_order, $id_order_state)
+    {
+        return (bool)Db::getInstance()->getValue(
+            'SELECT `id_order_history`
+            FROM `'._DB_PREFIX_.'order_history`
+            WHERE `id_order` = '.(int)$id_order.'
+            AND `id_order_state` = '.(int)$id_order_state
+        );
+    }
+
+    /**
+     * @return int
+     */
+    protected function getEmployeeId()
+    {
+        $id_employee = (int)Configuration::get('LPS_EMPLOYEE_ID');
+        if ($id_employee && Validate::isLoadedObject(new Employee($id_employee))) {
+            return $id_employee;
+        }
+
+        // If invalid employee then fetch any active employee
+        return (int)Db::getInstance()->getValue(
+            'SELECT `id_employee`
+            FROM `'._DB_PREFIX_.'employee`
+            WHERE `active` = 1
+            ORDER BY `id_employee`'
+        );
+    }
+}

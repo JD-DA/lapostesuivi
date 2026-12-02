@@ -128,7 +128,9 @@ class Response
     {
         $shipment = new Shipment();
         foreach ($data as $parameter => $value) {
-            $shipment->{'set'.$parameter}($value);
+            if (method_exists($shipment, 'set'.$parameter)) {
+                $shipment->{'set'.$parameter}($value);
+            }
         }
 
         $this->shipment = $shipment;
@@ -143,11 +145,42 @@ class Response
     }
 
     /**
+     * True when the API found the shipment and returned at least one event.
+     *
+     * @return bool
+     */
+    public function isSuccessful()
+    {
+        return !$this->hasError() && $this->getLastEvent() !== null;
+    }
+
+    /**
+     * Most recent event (the API returns events newest first).
+     *
+     * @return Event|null
+     */
+    public function getLastEvent()
+    {
+        if (!$this->shipment instanceof Shipment) {
+            return null;
+        }
+
+        $events = $this->shipment->getEvent();
+        if (!is_array($events) || !count($events)) {
+            return null;
+        }
+
+        $event = reset($events);
+
+        return $event->getDate() instanceof DateTime ? $event : null;
+    }
+
+    /**
      * @return bool
      */
     public function isDelivered()
     {
-        return $this->shipment->isIsFinal();
+        return $this->shipment instanceof Shipment && $this->shipment->isIsFinal();
     }
 
     /**
@@ -155,9 +188,13 @@ class Response
      */
     public function getTrackingUrl()
     {
+        if ($this->shipment instanceof Shipment && $this->shipment->getUrl()) {
+            return $this->shipment->getUrl();
+        }
+
         return sprintf(
-            'https://www.laposte.fr/particulier/outils/suivre-vos-envois?code=%s',
-            $this->shipment->getIdShip()
+            'https://www.laposte.fr/outils/suivre-vos-envois?code=%s',
+            urlencode($this->shipment instanceof Shipment ? $this->shipment->getIdShip() : $this->id_ship)
         );
     }
 
@@ -180,6 +217,6 @@ class Response
      */
     public function getCurrentEvent()
     {
-        return reset($this->shipment->getEvent());
+        return $this->getLastEvent();
     }
 }

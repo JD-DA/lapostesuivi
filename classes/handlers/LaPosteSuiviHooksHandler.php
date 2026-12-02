@@ -183,9 +183,19 @@ class LaPosteSuiviHooksHandler implements LaPosteSuiviConstantInterface
         if ($tracking_number && $success) {
             $tracking = LaPosteSuiviWebService::getInstanceFromTrackingNumber($tracking_number);
 
-            if ($tracking->hasBeenTrackedDuringTheLastXHours()) {
-                $tracking->call()->save();
-                $tracking = LaPosteSuiviWebService::getInstanceFromTrackingNumber($tracking_number);
+            if ($tracking->needsRefresh()) {
+                try {
+                    $tracking = LaPosteSuiviTracker::refresh($tracking_number);
+                } catch (Exception $exception) {
+                    // Never break the order page because of the API, show the last known tracking instead.
+                    PrestaShopLogger::addLog(
+                        'La Poste Suivi: '.$exception->getMessage(),
+                        2,
+                        null,
+                        'Order',
+                        (int)$order->id
+                    );
+                }
             }
 
             if (Validate::isLoadedObject($tracking)) {
@@ -198,12 +208,13 @@ class LaPosteSuiviHooksHandler implements LaPosteSuiviConstantInterface
                     }
                 }
 
-                $tracking->status = $this->module->status_code[$tracking->status];
+                $tracking->status = isset($this->module->status_code[$tracking->status]) ?
+                    $this->module->status_code[$tracking->status] : $this->module->status_code['INCONNU'];
 
                 if (!strlen($tracking->link)) {
                     $tracking->link = sprintf(
-                        'https://www.laposte.fr/particulier/outils/suivre-vos-envois?code=%s',
-                        $tracking_number
+                        'https://www.laposte.fr/outils/suivre-vos-envois?code=%s',
+                        urlencode($tracking_number)
                     );
                 }
             }
