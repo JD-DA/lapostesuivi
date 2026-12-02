@@ -76,7 +76,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         $this->description = $this->l('Track your package from La Poste, Colissimo, Chronopost.');
 
         $this->folder_path = $this->local_path;
-        $this->ps_versions_compliancy = array('min' => '1.6', 'max' => _PS_VERSION_);
+        $this->ps_versions_compliancy = array('min' => '1.7.7', 'max' => _PS_VERSION_);
 
         $this->hooks_handler = new LaPosteSuiviHooksHandler($this);
         $this->config_handler = new LaPosteSuiviConfigurationHandler($this);
@@ -225,15 +225,21 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     }
 
     /**
-     * @param $params
+     * @param array $params
      * @return string
-     * @throws Exception
-     * @throws PrestaShopDatabaseException
-     * @throws PrestaShopException
      */
-    public function hookDisplayAdminOrder($params)
+    public function hookDisplayAdminOrderTabLink($params)
     {
-        return $this->hooks_handler->displayAdminOrder($params);
+        return $this->hooks_handler->displayAdminOrderTabLink($params);
+    }
+
+    /**
+     * @param array $params
+     * @return string
+     */
+    public function hookDisplayAdminOrderTabContent($params)
+    {
+        return $this->hooks_handler->displayAdminOrderTabContent($params);
     }
 
     /**
@@ -248,12 +254,20 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     }
 
     /**
-     * Add a column "Tracking number" on the Order List page.
+     * Add a column "Tracking number" on the order list.
      *
-     * @param $params
+     * @param array $params
      */
-    public function hookActionAdminOrdersListingFieldsModifier($params)
+    public function hookActionOrderGridDefinitionModifier($params)
     {
-        $this->hooks_handler->actionAdminOrdersListingFieldsModifier($params);
+        $this->hooks_handler->actionOrderGridDefinitionModifier($params);
+    }
+
+    /**
+     * @param array $params
+     */
+    public function hookActionOrderGridQueryBuilderModifier($params)
+    {
+        $this->hooks_handler->actionOrderGridQueryBuilderModifier($params);
     }
 }

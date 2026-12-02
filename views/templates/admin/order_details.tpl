@@ -19,14 +19,13 @@
                     {$lps_tracking->code|escape:'htmlall':'UTF-8'}
                 </td>
                 <td>
-                    {date('d-m-Y', strtotime($lps_tracking->date))|escape:'htmlall':'UTF-8'}
+                    {$lps_tracking->date|escape:'htmlall':'UTF-8'}
                 </td>
                 <td>
                     {$lps_tracking->message|escape:'htmlall':'UTF-8'}
                 </td>
-                <td class="text-xs-right">
-                    <a href="{$lps_tracking->link|escape:'htmlall':'UTF-8'}" class="btn btn-sm btn-primary" target="_blank">
-                        <i class="icon-external-link"></i>
+                <td class="text-xs-right text-right text-end">
+                    <a href="{$lps_tracking->link|escape:'htmlall':'UTF-8'}" class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer">
                         {l s='Track' mod='lapostesuivi'}
                     </a>
                 </td>
