@@ -56,6 +56,8 @@ class LaPosteSuiviTracker
             return false;
         }
 
+        $id_order_state_incident = self::getIncidentOrderState();
+
         $id_employee = $this->getEmployeeId();
 
         $orders = LaPosteSuiviWebService::getOrdersToTrack();
@@ -83,7 +85,14 @@ class LaPosteSuiviTracker
             return false;
         }
 
-        $this->processResponses($orders, $responses, $id_order_state_shipped, $id_order_state_delivered, $id_employee);
+        $this->processResponses(
+            $orders,
+            $responses,
+            $id_order_state_shipped,
+            $id_order_state_delivered,
+            $id_employee,
+            $id_order_state_incident
+        );
 
         $this->log('');
         $this->log('Tracking ended on: '.date('c'));
@@ -99,13 +108,15 @@ class LaPosteSuiviTracker
      * @param int $id_order_state_shipped
      * @param int $id_order_state_delivered
      * @param int $id_employee
+     * @param int $id_order_state_incident 0 to leave the order state unchanged on a delivery incident
      */
     public function processResponses(
         array $orders,
         array $responses,
         $id_order_state_shipped,
         $id_order_state_delivered,
-        $id_employee
+        $id_employee,
+        $id_order_state_incident = 0
     ) {
         foreach ($responses as $id_order => $response) {
             if (!isset($orders[$id_order])) {
@@ -122,7 +133,8 @@ class LaPosteSuiviTracker
                     $response,
                     $id_order_state_shipped,
                     $id_order_state_delivered,
-                    $id_employee
+                    $id_employee,
+                    (int)$id_order_state_incident
                 );
             } catch (Exception $exception) {
                 // One failing order must not stop the tracking of the others.
@@ -140,6 +152,7 @@ class LaPosteSuiviTracker
      * @param int $id_order_state_shipped
      * @param int $id_order_state_delivered
      * @param int $id_employee
+     * @param int $id_order_state_incident
      * @throws PrestaShopDatabaseException
      * @throws PrestaShopException
      */
@@ -149,7 +162,8 @@ class LaPosteSuiviTracker
         LaPosteSuiviApiResponse $response,
         $id_order_state_shipped,
         $id_order_state_delivered,
-        $id_employee
+        $id_employee,
+        $id_order_state_incident = 0
     ) {
         if (!$response->isSuccessful()) {
             $this->log(sprintf(
@@ -182,8 +196,29 @@ class LaPosteSuiviTracker
             return;
         }
 
-        if ($response->isDelivered()) {
+        $status = $response->getDeliveryStatus();
+
+        if ($status == LaPosteSuiviApiResponse::STATUS_INCIDENT) {
+            $this->log('  Delivery incident: the shipment is '.
+                ($response->isFinal() ? 'marked as final by La Poste' : 'blocked').
+                ' but it has not been delivered to the recipient.');
+        }
+
+        if ($status == LaPosteSuiviApiResponse::STATUS_DELIVERED) {
             $new_state = $id_order_state_delivered;
+        } elseif ($status == LaPosteSuiviApiResponse::STATUS_INCIDENT && $id_order_state_incident) {
+            if ($current_state == $id_order_state_incident) {
+                $this->log('  Order already in the delivery incident state, nothing to do.');
+
+                return;
+            }
+
+            $new_state = $id_order_state_incident;
+        } elseif ($id_order_state_incident && $current_state == $id_order_state_incident) {
+            // The merchant follows up the incident: only a delivery takes the order out of this state.
+            $this->log('  Order state unchanged (delivery incident).');
+
+            return;
         } elseif ($current_state != $id_order_state_shipped && !$this->hasBeenInState($id_order, $id_order_state_shipped)) {
             $new_state = $id_order_state_shipped;
         } else {
@@ -269,6 +304,18 @@ class LaPosteSuiviTracker
             WHERE `id_order` = '.(int)$id_order.'
             AND `id_order_state` = '.(int)$id_order_state
         );
+    }
+
+    /**
+     * Order state to set on a delivery incident, 0 when the module must leave the order state unchanged.
+     *
+     * @return int
+     */
+    public static function getIncidentOrderState()
+    {
+        $id_order_state = (int)Configuration::get('LPS_INCIDENT_ORDER_STATE');
+
+        return $id_order_state && LaPosteSuiviOrderState::isUsable($id_order_state) ? $id_order_state : 0;
     }
 
     /**

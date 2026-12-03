@@ -45,4 +45,45 @@ class ModuleInstallTest extends IntegrationTestCase
         $this->assertStringContainsString('token='.Configuration::get('LPS_TOKEN'), $url);
         $this->assertStringNotContainsString('functions/', $url);
     }
+
+    public function testInstallCreatesTheDeliveryIncidentOrderState()
+    {
+        $id_order_state = (int)Configuration::get('LPS_INCIDENT_ORDER_STATE');
+        $order_state = new OrderState($id_order_state);
+
+        $this->assertTrue(Validate::isLoadedObject($order_state));
+        $this->assertSame('lapostesuivi', $order_state->module_name);
+        $this->assertFalse((bool)$order_state->deleted);
+        $this->assertFalse((bool)$order_state->send_email);
+        $this->assertNotEquals((int)Configuration::get('PS_OS_DELIVERED'), $id_order_state);
+    }
+
+    public function testIncidentStateIsCreatedOnlyOnce()
+    {
+        $count = function () {
+            return (int)Db::getInstance()->getValue(
+                'SELECT COUNT(*) FROM `'._DB_PREFIX_.'order_state` WHERE `module_name` = "lapostesuivi" AND `deleted` = 0'
+            );
+        };
+        $before = $count();
+
+        // Upgrade script on a shop that already has the state, then on a shop where the setting was lost.
+        $this->assertTrue(LaPosteSuiviOrderState::installIncidentState());
+        Configuration::updateValue('LPS_INCIDENT_ORDER_STATE', '');
+        $this->assertTrue(LaPosteSuiviOrderState::installIncidentState());
+
+        $this->assertSame(1, $before);
+        $this->assertSame(1, $count());
+    }
+
+    public function testMerchantChoiceIsKeptByTheUpgrade()
+    {
+        Configuration::updateValue('LPS_INCIDENT_ORDER_STATE', 0);
+        $this->assertTrue(LaPosteSuiviOrderState::installIncidentState());
+        $this->assertSame('0', (string)Configuration::get('LPS_INCIDENT_ORDER_STATE'));
+
+        Configuration::updateValue('LPS_INCIDENT_ORDER_STATE', (int)Configuration::get('PS_OS_ERROR'));
+        $this->assertTrue(LaPosteSuiviOrderState::installIncidentState());
+        $this->assertSame((int)Configuration::get('PS_OS_ERROR'), (int)Configuration::get('LPS_INCIDENT_ORDER_STATE'));
+    }
 }

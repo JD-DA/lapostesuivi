@@ -30,6 +30,9 @@ abstract class IntegrationTestCase extends TestCase
         Configuration::updateValue('LPS_DELIVERED_ORDER_STATE', (int)Configuration::get('PS_OS_DELIVERED'));
         Configuration::updateValue('LPS_SELECTED_STATUS', serialize(array()));
         Configuration::updateValue('LPS_TRACKING_DEADLINE', 14);
+        // The order state created by the module on installation, a test may set 0.
+        Configuration::updateValue('LPS_INCIDENT_ORDER_STATE', '');
+        LaPosteSuiviOrderState::installIncidentState();
 
         if (!self::$id_order) {
             // Demo order of the shop installation.

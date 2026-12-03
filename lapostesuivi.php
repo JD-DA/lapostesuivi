@@ -41,14 +41,14 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     public $status_to_event_codes = [
         'PRIS_EN_CHARGE' => ['DR1', 'PC1', 'PC2'],
         'EN_LIVRAISON' => ['ET1', 'ET2', 'ET3', 'ET4', 'EP1'],
-        'EXPEDIE' => ['DO1', 'DO2', 'DO3'],
+        'EXPEDIE' => ['DO1', 'DO2'],
         'A_RETIRER' => ['AG1'],
         'TRI_EFFECTUE' => [],
         'DISTRIBUE' => ['MD2'],
-        'LIVRE' => ['DI1', 'DI2'],
+        'LIVRE' => ['DI0', 'DI1'],
         'DESTINATAIRE_INFORME' => [],
-        'RETOUR_DESTINATAIRE' => ['RE1'],
-        'ERREUR' => ['PB1', 'ND1'],
+        'RETOUR_DESTINATAIRE' => ['RE1', 'DI2'],
+        'ERREUR' => ['PB1', 'ND1', 'DO3'],
         'INCONNU' => []
     ];
 
@@ -65,7 +65,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $this->name = 'lapostesuivi';
         $this->tab = 'shipping_logistics';
-        $this->version = '2.2.0';
+        $this->version = '2.2.1';
         $this->author = 'debuss-a';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -120,7 +120,8 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
             ) &&
             Configuration::updateValue('LPS_TRACKING_DEADLINE', '14') &&
             Configuration::updateValue('LPS_DEBUG', 0) &&
-            Configuration::updateValue('LPS_TOKEN', LaPosteSuiviTools::generateToken());
+            Configuration::updateValue('LPS_TOKEN', LaPosteSuiviTools::generateToken()) &&
+            LaPosteSuiviOrderState::installIncidentState();
     }
 
     /**
@@ -141,6 +142,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
             Configuration::deleteByName('LPS_SELECTED_STATUS') &&
             Configuration::deleteByName('LPS_DELIVERED_ORDER_STATE') &&
             Configuration::deleteByName('LPS_SHIPPED_ORDER_STATE') &&
+            Configuration::deleteByName('LPS_INCIDENT_ORDER_STATE') &&
             Configuration::deleteByName('LPS_EMPLOYEE_ID') &&
             Configuration::deleteByName('LPS_DEBUG');
     }
@@ -217,6 +219,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         $success &= Configuration::updateValue('LPS_DEBUG', (int)Tools::getValue('LPS_DEBUG'));
         $success &= Configuration::updateValue('LPS_SHIPPED_ORDER_STATE', (int)Tools::getValue('LPS_SHIPPED_ORDER_STATE'));
         $success &= Configuration::updateValue('LPS_DELIVERED_ORDER_STATE', (int)Tools::getValue('LPS_DELIVERED_ORDER_STATE'));
+        $success &= Configuration::updateValue('LPS_INCIDENT_ORDER_STATE', (int)Tools::getValue('LPS_INCIDENT_ORDER_STATE'));
 
         if ($success) {
             return $this->displayConfirmation($this->l('Settings updated'));

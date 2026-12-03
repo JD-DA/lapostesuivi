@@ -15,6 +15,26 @@ if (!defined('_PS_VERSION_')) {
 class LaPosteSuiviApiResponse
 {
 
+    /** Outcome of the shipment, see getDeliveryStatus() */
+    const STATUS_IN_PROGRESS = 'in_progress';
+    const STATUS_DELIVERED = 'delivered';
+    const STATUS_INCIDENT = 'incident';
+
+    /**
+     * Event codes of a shipment delivered to its recipient: DI0 (delivered in a batch) and DI1 (delivered).
+     *
+     * @var string[]
+     */
+    public static $delivered_event_codes = array('DI0', 'DI1');
+
+    /**
+     * Event codes of a shipment that will not reach its recipient without an action: returned to the sender (RE1),
+     * not deliverable (ND1), held in customs (DO3), delivered back to the sender (DI2).
+     *
+     * @var string[]
+     */
+    public static $incident_event_codes = array('RE1', 'ND1', 'DO3', 'DI2');
+
     /** @var string */
     protected $lang;
 
@@ -208,11 +228,62 @@ class LaPosteSuiviApiResponse
     }
 
     /**
+     * True when the API says the tracking of the shipment is over. It is not a delivery: a shipment refused at customs
+     * or returned to the sender is final too.
+     *
+     * @return bool
+     */
+    public function isFinal()
+    {
+        return $this->shipment instanceof LaPosteSuiviApiShipment && $this->shipment->isIsFinal();
+    }
+
+    /**
+     * True only when the last event is a delivery to the recipient (DI0 or DI1).
+     *
      * @return bool
      */
     public function isDelivered()
     {
-        return $this->shipment instanceof LaPosteSuiviApiShipment && $this->shipment->isIsFinal();
+        return $this->lastEventCodeIn(self::$delivered_event_codes);
+    }
+
+    /**
+     * True when the shipment is not delivered and either its last event is an incident (RE1, ND1, DO3, DI2) or the
+     * API marked it as final.
+     *
+     * @return bool
+     */
+    public function hasIncident()
+    {
+        if (!$this->getLastEvent() || $this->isDelivered()) {
+            return false;
+        }
+
+        return $this->isFinal() || $this->lastEventCodeIn(self::$incident_event_codes);
+    }
+
+    /**
+     * @return string One of the STATUS_* constants
+     */
+    public function getDeliveryStatus()
+    {
+        if ($this->isDelivered()) {
+            return self::STATUS_DELIVERED;
+        }
+
+        return $this->hasIncident() ? self::STATUS_INCIDENT : self::STATUS_IN_PROGRESS;
+    }
+
+    /**
+     * @param string[] $codes
+     * @return bool
+     */
+    protected function lastEventCodeIn(array $codes)
+    {
+        $event = $this->getLastEvent();
+
+        return $event !== null && in_array(strtoupper(trim((string)$event->getCode())), $codes, true);
     }
 
     /**

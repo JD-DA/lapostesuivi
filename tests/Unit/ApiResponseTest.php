@@ -26,7 +26,11 @@ class ApiResponseTest extends TestCase
 
         $this->assertFalse($response->hasError());
         $this->assertTrue($response->isSuccessful());
-        $this->assertTrue($response->isDelivered());
+        // Final for La Poste (customs duties refused), last event ET3: not delivered, a delivery incident.
+        $this->assertTrue($response->isFinal());
+        $this->assertFalse($response->isDelivered());
+        $this->assertTrue($response->hasIncident());
+        $this->assertSame(LaPosteSuiviApiResponse::STATUS_INCIDENT, $response->getDeliveryStatus());
         $this->assertSame('8K00009775862', $response->getIdShip());
         $this->assertSame('8K00009775862', $response->getShipment()->getIdShip());
         $this->assertSame('ET3', $response->getLastEvent()->getCode());
@@ -44,6 +48,8 @@ class ApiResponseTest extends TestCase
 
         $this->assertTrue($response->isSuccessful());
         $this->assertFalse($response->isDelivered());
+        $this->assertFalse($response->hasIncident());
+        $this->assertSame(LaPosteSuiviApiResponse::STATUS_IN_PROGRESS, $response->getDeliveryStatus());
         $this->assertSame('DR1', $response->getCurrentEvent()->getCode());
         $this->assertSame('LU680211095FR', $response->getIdShip());
     }
@@ -55,6 +61,7 @@ class ApiResponseTest extends TestCase
         $this->assertTrue($response->hasError());
         $this->assertFalse($response->isSuccessful());
         $this->assertFalse($response->isDelivered());
+        $this->assertFalse($response->hasIncident());
         $this->assertSame(104, $response->getReturnCode());
         $this->assertNotEmpty($response->getReturnMessage());
         $this->assertNull($response->getShipment());
@@ -148,5 +155,81 @@ class ApiResponseTest extends TestCase
         $response = LaPosteSuiviApiResponse::fromHttp('{"returnCode":207,"shipment":{"idShip":"6A12345678905","event":[{"code":"ET1","date":"2026-11-27T08:00:00+01:00"}]}}', 207);
 
         $this->assertTrue($response->isSuccessful());
+    }
+
+    /**
+     * @param string $code Code of the last event
+     * @param bool $is_final
+     * @return LaPosteSuiviApiResponse
+     */
+    private function shipmentEndingWith($code, $is_final)
+    {
+        return LaPosteSuiviApiResponse::fromHttp(json_encode(array(
+            'returnCode' => 200,
+            'shipment' => array(
+                'idShip' => '6A12345678906',
+                'isFinal' => $is_final,
+                'event' => array(
+                    array('code' => $code, 'date' => '2026-11-28T11:42:00+01:00'),
+                    array('code' => 'PC1', 'date' => '2026-11-26T08:00:00+01:00'),
+                ),
+            ),
+        )), 200);
+    }
+
+    /**
+     * @dataProvider deliveryStatuses
+     */
+    public function testDeliveryStatusDependsOnTheLastEvent($code, $is_final, $expected)
+    {
+        $response = $this->shipmentEndingWith($code, $is_final);
+
+        $this->assertSame($expected, $response->getDeliveryStatus());
+        $this->assertSame($expected == LaPosteSuiviApiResponse::STATUS_DELIVERED, $response->isDelivered());
+        $this->assertSame($expected == LaPosteSuiviApiResponse::STATUS_INCIDENT, $response->hasIncident());
+    }
+
+    public function deliveryStatuses()
+    {
+        $delivered = LaPosteSuiviApiResponse::STATUS_DELIVERED;
+        $incident = LaPosteSuiviApiResponse::STATUS_INCIDENT;
+        $in_progress = LaPosteSuiviApiResponse::STATUS_IN_PROGRESS;
+
+        return array(
+            'DI1 final' => array('DI1', true, $delivered),
+            'DI1 not final yet' => array('DI1', false, $delivered),
+            'DI0 delivered in a batch' => array('DI0', true, $delivered),
+            'lower case code' => array('di1', true, $delivered),
+            'DI2 delivered to the sender' => array('DI2', true, $incident),
+            'RE1 returned to the sender' => array('RE1', false, $incident),
+            'RE1 final' => array('RE1', true, $incident),
+            'ND1 not deliverable' => array('ND1', false, $incident),
+            'DO3 held in customs' => array('DO3', false, $incident),
+            'ET3 final (customs duties refused)' => array('ET3', true, $incident),
+            'DI3 delayed but final' => array('DI3', true, $incident),
+            'ET3 in progress' => array('ET3', false, $in_progress),
+            'MD2 out for delivery' => array('MD2', false, $in_progress),
+            'AG1 waiting at the post office' => array('AG1', false, $in_progress),
+            'DO1 entering customs' => array('DO1', false, $in_progress),
+            'PB1 problem in progress' => array('PB1', false, $in_progress),
+        );
+    }
+
+    public function testDeliveryAfterAnIncidentIsDelivered()
+    {
+        $response = LaPosteSuiviApiResponse::fromHttp(json_encode(array(
+            'returnCode' => 200,
+            'shipment' => array(
+                'idShip' => '6A12345678907',
+                'isFinal' => true,
+                'event' => array(
+                    array('code' => 'DI1', 'date' => '2026-11-30T10:00:00+01:00'),
+                    array('code' => 'ND1', 'date' => '2026-11-28T10:00:00+01:00'),
+                ),
+            ),
+        )), 200);
+
+        $this->assertTrue($response->isDelivered());
+        $this->assertFalse($response->hasIncident());
     }
 }
