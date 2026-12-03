@@ -187,34 +187,11 @@ class LaPosteSuiviWebService extends ObjectModel
         $responses = array();
 
         foreach ($results as $id => $result) {
-            $response = new LaPosteSuiviApiResponse();
-            $data = json_decode((string)$result['body'], true);
-
-            if (!is_array($data)) {
-                $response->setReturnCode($result['http_code'] ?: 0);
-                $response->setReturnMessage(
-                    $result['error'] ?: 'Invalid response from the API (HTTP '.$result['http_code'].').'
-                );
-                $responses[$id] = $response;
-                continue;
-            }
-
-            foreach ($data as $parameter => $value) {
-                $setter = 'set'.ucfirst($parameter);
-                if (method_exists($response, $setter)) {
-                    $response->{$setter}($value);
-                }
-            }
-
-            if (!$response->getReturnCode()) {
-                $response->setReturnCode($result['http_code']);
-            }
-
-            if (!$response->getIdShip() && $response->getShipment()) {
-                $response->setIdShip($response->getShipment()->getIdShip());
-            }
-
-            $responses[$id] = $response;
+            $responses[$id] = LaPosteSuiviApiResponse::fromHttp(
+                $result['body'],
+                $result['http_code'],
+                $result['error']
+            );
         }
 
         return $responses;

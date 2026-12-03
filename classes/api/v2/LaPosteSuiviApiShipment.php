@@ -125,7 +125,7 @@ class LaPosteSuiviApiShipment
      */
     public function setIsFinal($is_final)
     {
-        $this->is_final = $is_final;
+        $this->is_final = filter_var($is_final, FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -137,16 +137,11 @@ class LaPosteSuiviApiShipment
     }
 
     /**
-     * @param string $entry_date
-     * @throws Exception
+     * @param string|DateTime|null $entry_date Invalid dates are stored as null
      */
     public function setEntryDate($entry_date)
     {
-        if (is_string($entry_date) && strlen($entry_date)) {
-            $entry_date = new DateTime($entry_date);
-        }
-
-        $this->entry_date = $entry_date;
+        $this->entry_date = LaPosteSuiviApiHydrator::toDateTime($entry_date);
     }
 
     /**
@@ -154,20 +149,15 @@ class LaPosteSuiviApiShipment
      */
     public function getDeliveryDate()
     {
-        return $this->entry_date;
+        return $this->delivery_date;
     }
 
     /**
-     * @param string $delivery_date
-     * @throws Exception
+     * @param string|DateTime|null $delivery_date Invalid dates are stored as null
      */
     public function setDeliveryDate($delivery_date)
     {
-        if (is_string($delivery_date) && strlen($delivery_date)) {
-            $delivery_date = new DateTime($delivery_date);
-        }
-
-        $this->entry_date = $delivery_date;
+        $this->delivery_date = LaPosteSuiviApiHydrator::toDateTime($delivery_date);
     }
 
     /**
@@ -175,7 +165,7 @@ class LaPosteSuiviApiShipment
      */
     public function getTimeline()
     {
-        return $this->timeline;
+        return is_array($this->timeline) ? $this->timeline : array();
     }
 
     /**
@@ -183,21 +173,7 @@ class LaPosteSuiviApiShipment
      */
     public function setTimeline($data)
     {
-        $timelines = array();
-
-        foreach ($data as $row) {
-            $timeline = new LaPosteSuiviApiTimeline();
-
-            foreach ($row as $parameter => $value) {
-                if (method_exists($timeline, 'set'.$parameter)) {
-                    $timeline->{'set'.$parameter}($value);
-                }
-            }
-
-            $timelines[] = $timeline;
-        }
-
-        $this->timeline = $timelines;
+        $this->timeline = LaPosteSuiviApiHydrator::hydrateList('LaPosteSuiviApiTimeline', $data);
     }
 
     /**
@@ -205,7 +181,7 @@ class LaPosteSuiviApiShipment
      */
     public function getEvent()
     {
-        return $this->event;
+        return is_array($this->event) ? $this->event : array();
     }
 
     /**
@@ -213,21 +189,7 @@ class LaPosteSuiviApiShipment
      */
     public function setEvent($data)
     {
-        $events = array();
-
-        foreach ($data as $row) {
-            $event = new LaPosteSuiviApiEvent();
-
-            foreach ($row as $parameter => $value) {
-                if (method_exists($event, 'set'.$parameter)) {
-                    $event->{'set'.$parameter}($value);
-                }
-            }
-
-            $events[] = $event;
-        }
-
-        $this->event = $events;
+        $this->event = LaPosteSuiviApiHydrator::hydrateList('LaPosteSuiviApiEvent', $data);
     }
 
     /**
@@ -243,14 +205,7 @@ class LaPosteSuiviApiShipment
      */
     public function setContextData($data)
     {
-        $context_data = new LaPosteSuiviApiContextData();
-        foreach ($data as $parameter => $value) {
-            if (method_exists($context_data, 'set'.$parameter)) {
-                $context_data->{'set'.$parameter}($value);
-            }
-        }
-
-        $this->context_data = $context_data;
+        $this->context_data = LaPosteSuiviApiHydrator::hydrate(new LaPosteSuiviApiContextData(), $data);
     }
 
     /**
