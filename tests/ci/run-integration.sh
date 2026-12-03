@@ -48,13 +48,15 @@ docker run -d --name "$PS" --network "$NETWORK" \
     "prestashop/prestashop:$PS_TAG" >/dev/null
 
 for _ in $(seq 1 120); do
-    if docker logs "$PS" 2>&1 | grep -q "Almost ! Starting web server"; then
+    # Read the whole log first: "docker logs | grep -q" fails with pipefail when grep stops reading early.
+    LOGS="$(docker logs "$PS" 2>&1)"
+    if grep -q "Almost ! Starting web server" <<<"$LOGS"; then
         break
     fi
     if ! docker ps -q -f name="^$PS\$" | grep -q .; then
         # The PrestaShop 9 image stops right after a successful install: its installer already removed the install
         # folder that the entry point then fails to remove. Started again, it sees the shop installed and goes on.
-        if docker logs "$PS" 2>&1 | grep -q "Installation successful" && [ -z "${RESTARTED:-}" ]; then
+        if grep -q "Installation successful" <<<"$LOGS" && [ -z "${RESTARTED:-}" ]; then
             RESTARTED=1
             docker start "$PS" >/dev/null
             continue
