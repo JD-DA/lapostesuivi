@@ -10,9 +10,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /**
- * Class Request
+ * Class LaPosteSuiviApiRequest
  */
-class Request
+class LaPosteSuiviApiRequest
 {
 
     /** @var string */

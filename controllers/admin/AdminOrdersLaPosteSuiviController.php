@@ -30,32 +30,13 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
     protected $context;
 
     /**
-     * @var array
-     * @see ObjectModel::$definition
-     */
-    public static $definition = array(
-        'table' => 'lapostesuivi',
-        'primary' => 'id_lapostesuivi',
-        'fields' => array(
-            'code' => array('type' => ObjectModel::TYPE_STRING, 'size' => 32),
-            'type' => array('type' => ObjectModel::TYPE_STRING, 'size' => 32),
-            'status' => array('type' => ObjectModel::TYPE_STRING, 'size' => 16),
-            'message' => array('type' => ObjectModel::TYPE_STRING, 'size' => 256),
-            'link' => array('type' => ObjectModel::TYPE_STRING, 'size' => 256),
-            'date' => array('type' => ObjectModel::TYPE_DATE),
-            'date_add' => array('type' => ObjectModel::TYPE_DATE, 'validate' => 'isDate'),
-            'date_upd' => array('type' => ObjectModel::TYPE_DATE, 'validate' => 'isDate')
-        )
-    );
-
-    /**
      * AdminOrdersLaPosteSuiviController constructor.
      */
     public function __construct()
     {
         $this->bootstrap = true;
         $this->table = 'lapostesuivi';
-        $this->className = __CLASS__;
+        $this->className = 'LaPosteSuiviWebService';
         $this->context = Context::getContext();
         $this->lang = false;
         $this->allow_export = true;
@@ -91,27 +72,17 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
             os.`color`
         ';
 
+        // The tracking number lives in order_carrier since PrestaShop 1.7.7 (orders.shipping_number is gone in 8).
         $this->_join = '
-            LEFT JOIN `'._DB_PREFIX_.'orders` o ON o.`id_order` = (
-                SELECT o.`id_order`
-                FROM `'._DB_PREFIX_.'orders` o
-                WHERE o.`shipping_number` = a.`code`
+            LEFT JOIN `'._DB_PREFIX_.'order_carrier` oc ON oc.`id_order_carrier` = (
+                SELECT MAX(oc2.`id_order_carrier`)
+                FROM `'._DB_PREFIX_.'order_carrier` oc2
+                WHERE oc2.`tracking_number` = a.`code`
             )
-            LEFT JOIN `'._DB_PREFIX_.'customer` cs ON cs.`id_customer` = (
-                SELECT o.`id_customer`
-                FROM `'._DB_PREFIX_.'orders` o
-                WHERE o.`shipping_number` = a.`code`
-            )
-            LEFT JOIN `'._DB_PREFIX_.'carrier` cr ON cr.`id_carrier` = (
-                SELECT o.`id_carrier`
-                FROM `'._DB_PREFIX_.'orders` o
-                WHERE o.`shipping_number` = a.`code`
-            )
-            LEFT JOIN `'._DB_PREFIX_.'address` ad ON ad.`id_address` = (
-                SELECT o.`id_address_delivery`
-                FROM `'._DB_PREFIX_.'orders` o
-                WHERE o.`shipping_number` = a.`code`
-            )
+            LEFT JOIN `'._DB_PREFIX_.'orders` o ON o.`id_order` = oc.`id_order`
+            LEFT JOIN `'._DB_PREFIX_.'customer` cs ON cs.`id_customer` = o.`id_customer`
+            LEFT JOIN `'._DB_PREFIX_.'carrier` cr ON cr.`id_carrier` = o.`id_carrier`
+            LEFT JOIN `'._DB_PREFIX_.'address` ad ON ad.`id_address` = o.`id_address_delivery`
             LEFT JOIN `'._DB_PREFIX_.'country_lang` cl ON cl.`id_country` = ad.`id_country`
                 AND cl.`id_lang` = '.(int)$this->context->language->id.'
             LEFT JOIN `'._DB_PREFIX_.'order_state_lang` osl ON osl.`id_order_state` = o.`current_state`
@@ -128,6 +99,7 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
             'id_order' => array(
                 'title' => $this->l('ID'),
                 'type'=> 'text',
+                'filter_key' => 'o!id_order',
                 'align' => 'center',
                 'class' => 'fixed-width-xs',
                 'remove_onclick' => true

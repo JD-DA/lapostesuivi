@@ -28,11 +28,12 @@ $_MODULE['<{lapostesuivi}prestashop>configure_c75f7811d70d17dbcd88e9d03752cbed']
 $_MODULE['<{lapostesuivi}prestashop>configure_1d6af794b2599c1407a83029a09d1ecf'] = 'Transporteurs';
 $_MODULE['<{lapostesuivi}prestashop>configure_ec53a8c4f07baed5d8825072c89799be'] = 'Statuts';
 $_MODULE['<{lapostesuivi}prestashop>configure_f4f70727dc34561dfde1a3c529b6205c'] = 'Paramètres';
-$_MODULE['<{lapostesuivi}prestashop>admin_order_236d0eb7130ba05580fa0cb21f6b968d'] = 'Date';
-$_MODULE['<{lapostesuivi}prestashop>admin_order_ec53a8c4f07baed5d8825072c89799be'] = 'Statut';
-$_MODULE['<{lapostesuivi}prestashop>admin_order_3ec365dd533ddb7ef3d1c111186ce872'] = 'Détails';
-$_MODULE['<{lapostesuivi}prestashop>admin_order_92ea731d3af6677905303c88689f5d55'] = 'Suivre';
-$_MODULE['<{lapostesuivi}prestashop>admin_order_936dbf2a18b55244f0ef27c1a215ddfa'] = 'Pas de suivi pour cette commande.';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_5068c162a60b5859f973f701333f45c5'] = 'Numéro de suivi';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_236d0eb7130ba05580fa0cb21f6b968d'] = 'Date';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_ec53a8c4f07baed5d8825072c89799be'] = 'Statut';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_3ec365dd533ddb7ef3d1c111186ce872'] = 'Détails';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_92ea731d3af6677905303c88689f5d55'] = 'Suivre';
+$_MODULE['<{lapostesuivi}prestashop>admin_order_tab_content_936dbf2a18b55244f0ef27c1a215ddfa'] = 'Pas de suivi pour cette commande.';
 $_MODULE['<{lapostesuivi}prestashop>order_details_5068c162a60b5859f973f701333f45c5'] = 'Numéro de suivi';
 $_MODULE['<{lapostesuivi}prestashop>order_details_236d0eb7130ba05580fa0cb21f6b968d'] = 'Date';
 $_MODULE['<{lapostesuivi}prestashop>order_details_ec53a8c4f07baed5d8825072c89799be'] = 'Statut';

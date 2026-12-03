@@ -43,12 +43,35 @@ En cas de bug avéré, vous pouvez nous soumettre un rapport de bug sur GitHub e
 
 ## Compatibilité
 
-PrestaShop 1.6 et 1.7.
+PrestaShop 1.7.7 à 9 (testé sur PrestaShop 8.2.9 avec PHP 8.1 et PrestaShop 9.2.1 avec PHP 8.5).
+
+Pour PrestaShop 1.6 ou 1.7.0 à 1.7.6, utilisez la version 2.1.0 du module.
 
 ## Prérequis
 
 * Technique :
   * Librairie **cURL** installée
-  * Version PHP supèrieure à 5.3.0 (idéalement 5.6+)
+  * PHP 7.2 ou plus récent
 * API :
   * S'inscrire et créer un projet pour l'API Suivi sur [https://developer.laposte.fr/products/suivi/latest](https://developer.laposte.fr/products/suivi/latest)
+
+## Tâche planifiée (cron)
+
+L'URL de la tâche est affichée dans la configuration du module, onglet « Paramètres ». Elle a la forme :
+
+`https://votre-boutique.fr/module/lapostesuivi/cron?token=XXXX`
+
+Appelez-la toutes les 4 heures, depuis le module « Éditeur de tâches cron » de PrestaShop (bouton dans la configuration) ou depuis votre serveur.
+
+## Historique
+
+### 2.2.0
+
+* Compatibilité PrestaShop 8 et 9.
+* Le suivi lit le numéro de suivi dans `order_carrier` (la colonne `orders.shipping_number` n'existe plus).
+* La tâche cron passe par un contrôleur du module ; les anciennes URL `functions/tracking.php` et `functions/cronjobs.php` sont supprimées. La mise à jour corrige automatiquement la tâche du module « Éditeur de tâches cron ».
+* Uniquement l'API Suivi v2 (la v1 est fermée).
+* Une commande livrée n'est plus jamais remise en « Expédié » ; les états de commande exclus sont respectés.
+* Onglet « La Poste Suivi » sur la fiche commande et colonne « Numéro de suivi » dans la liste des commandes.
+* Le module ne crée plus de compte employé SuperAdmin ; celui créé par les versions précédentes est désactivé à la mise à jour.
+* Vérification du certificat SSL de l'API.

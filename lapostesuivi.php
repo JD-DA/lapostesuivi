@@ -65,7 +65,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $this->name = 'lapostesuivi';
         $this->tab = 'shipping_logistics';
-        $this->version = '2.1.0';
+        $this->version = '2.2.0';
         $this->author = 'debuss-a';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -76,14 +76,14 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         $this->description = $this->l('Track your package from La Poste, Colissimo, Chronopost.');
 
         $this->folder_path = $this->local_path;
-        $this->ps_versions_compliancy = array('min' => '1.6', 'max' => _PS_VERSION_);
+        $this->ps_versions_compliancy = array('min' => '1.7.7', 'max' => _PS_VERSION_);
 
         $this->hooks_handler = new LaPosteSuiviHooksHandler($this);
         $this->config_handler = new LaPosteSuiviConfigurationHandler($this);
 
-        if (Tools::getValue('LPS_DEBUG', Configuration::get('LPS_DEBUG')) && !_PS_MODE_DEV_) {
+        if (Configuration::get('LPS_DEBUG') && !_PS_MODE_DEV_) {
             @ini_set('display_errors', 'on');
-            @error_reporting(E_ALL|E_STRICT);
+            @error_reporting(E_ALL);
         }
 
         $this->setStatusCodeTranslation();
@@ -113,11 +113,14 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
 
         return parent::install() &&
             $this->hooks_handler->setHooks(self::ADD) &&
-            LaPosteSuiviEmployee::create() &&
             LaPosteSuiviTab::create() &&
+            Configuration::updateValue(
+                'LPS_EMPLOYEE_ID',
+                isset($this->context->employee->id) ? (int)$this->context->employee->id : 0
+            ) &&
             Configuration::updateValue('LPS_TRACKING_DEADLINE', '14') &&
             Configuration::updateValue('LPS_DEBUG', 0) &&
-            Configuration::updateValue('LPS_TOKEN', md5(LaPosteSuiviTools::generateRandomPassword()));
+            Configuration::updateValue('LPS_TOKEN', LaPosteSuiviTools::generateToken());
     }
 
     /**
@@ -140,6 +143,16 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
             Configuration::deleteByName('LPS_SHIPPED_ORDER_STATE') &&
             Configuration::deleteByName('LPS_EMPLOYEE_ID') &&
             Configuration::deleteByName('LPS_DEBUG');
+    }
+
+    /**
+     * Register the hooks of the module (used by the upgrade scripts).
+     *
+     * @return bool
+     */
+    public function registerHooks()
+    {
+        return $this->hooks_handler->setHooks(self::UPDATE);
     }
 
     /**
@@ -187,24 +200,23 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         require_once dirname(__FILE__).'/sql/install.php';
 
         $this->hooks_handler->setHooks(self::UPDATE);
-        LaPosteSuiviEmployee::create();
         LaPosteSuiviTab::create();
 
         $success = true;
-        $success &= Configuration::updateValue('LPS_X_OKAPI_KEY', Tools::getValue('LPS_X_OKAPI_KEY'));
+        $success &= Configuration::updateValue('LPS_X_OKAPI_KEY', trim((string)Tools::getValue('LPS_X_OKAPI_KEY')));
         $success &= Configuration::updateValue(
             'LPS_SELECTED_CARRIERS',
-            serialize(Tools::getValue('carriers_selected'))
+            serialize(array_map('intval', (array)Tools::getValue('carriers_selected')))
         );
         $success &= Configuration::updateValue(
-            'PLS_SELECTED_STATUS',
-            serialize(Tools::getValue('status_selected'))
+            'LPS_SELECTED_STATUS',
+            serialize(array_map('intval', (array)Tools::getValue('status_selected')))
         );
-        $success &= Configuration::updateValue('LPS_TRACKING_DEADLINE', Tools::getValue('LPS_TRACKING_DEADLINE'));
-        $success &= Configuration::updateValue('LPS_EMPLOYEE_ID', Tools::getValue('LPS_EMPLOYEE_ID'));
-        $success &= Configuration::updateValue('LPS_DEBUG', Tools::getValue('LPS_DEBUG'));
-        $success &= Configuration::updateValue('LPS_SHIPPED_ORDER_STATE', Tools::getValue('LPS_SHIPPED_ORDER_STATE'));
-        $success &= Configuration::updateValue('LPS_DELIVERED_ORDER_STATE', Tools::getValue('LPS_DELIVERED_ORDER_STATE'));
+        $success &= Configuration::updateValue('LPS_TRACKING_DEADLINE', (int)Tools::getValue('LPS_TRACKING_DEADLINE'));
+        $success &= Configuration::updateValue('LPS_EMPLOYEE_ID', (int)Tools::getValue('LPS_EMPLOYEE_ID'));
+        $success &= Configuration::updateValue('LPS_DEBUG', (int)Tools::getValue('LPS_DEBUG'));
+        $success &= Configuration::updateValue('LPS_SHIPPED_ORDER_STATE', (int)Tools::getValue('LPS_SHIPPED_ORDER_STATE'));
+        $success &= Configuration::updateValue('LPS_DELIVERED_ORDER_STATE', (int)Tools::getValue('LPS_DELIVERED_ORDER_STATE'));
 
         if ($success) {
             return $this->displayConfirmation($this->l('Settings updated'));
@@ -215,15 +227,21 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     }
 
     /**
-     * @param $params
+     * @param array $params
      * @return string
-     * @throws Exception
-     * @throws PrestaShopDatabaseException
-     * @throws PrestaShopException
      */
-    public function hookDisplayAdminOrder($params)
+    public function hookDisplayAdminOrderTabLink($params)
     {
-        return $this->hooks_handler->displayAdminOrder($params);
+        return $this->hooks_handler->displayAdminOrderTabLink($params);
+    }
+
+    /**
+     * @param array $params
+     * @return string
+     */
+    public function hookDisplayAdminOrderTabContent($params)
+    {
+        return $this->hooks_handler->displayAdminOrderTabContent($params);
     }
 
     /**
@@ -238,12 +256,20 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     }
 
     /**
-     * Add a column "Tracking number" on the Order List page.
+     * Add a column "Tracking number" on the order list.
      *
-     * @param $params
+     * @param array $params
      */
-    public function hookActionAdminOrdersListingFieldsModifier($params)
+    public function hookActionOrderGridDefinitionModifier($params)
     {
-        $this->hooks_handler->actionAdminOrdersListingFieldsModifier($params);
+        $this->hooks_handler->actionOrderGridDefinitionModifier($params);
+    }
+
+    /**
+     * @param array $params
+     */
+    public function hookActionOrderGridQueryBuilderModifier($params)
+    {
+        $this->hooks_handler->actionOrderGridQueryBuilderModifier($params);
     }
 }

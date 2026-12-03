@@ -66,14 +66,9 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
         );
 
         // Cronjobs
-        $shop_url = Tools::getCurrentUrlProtocolPrefix().
-            htmlspecialchars($_SERVER['HTTP_HOST'], ENT_COMPAT, 'UTF-8').__PS_BASE_URI__;
-        $shop_url = trim($shop_url, '/');
-        $token = Configuration::get('LPS_TOKEN');
-
         Context::getContext()->smarty->assign(array(
-            'cron_url' => $shop_url.'/modules/lapostesuivi/functions/tracking.php?token='.$token,
-            'cronjobs_url' => $shop_url.'/modules/lapostesuivi/functions/cronjobs.php?token='.$token,
+            'cron_url' => LaPosteSuiviTools::getCronUrl(),
+            'cronjobs_url' => LaPosteSuiviTools::getCronUrl(array('action' => 'installCronjob')),
             'cronjobs_is_installed' => Module::isInstalled('cronjobs') &&
                 Module::isEnabled('cronjobs'),
         ));
@@ -99,7 +94,7 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
 
         // Status
         $status = OrderState::getOrderStates(Context::getContext()->language->id);
-        $selected_status_id = (array)Tools::unSerialize(Configuration::get('PLS_SELECTED_STATUS'));
+        $selected_status_id = (array)Tools::unSerialize(Configuration::get('LPS_SELECTED_STATUS'));
         $selected_status = array();
 
         foreach ($status as $state) {
