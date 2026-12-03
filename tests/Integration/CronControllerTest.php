@@ -27,7 +27,6 @@ class CronControllerTest extends IntegrationTestCase
         ));
         $body = (string)curl_exec($curl);
         $http_code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        curl_close($curl);
 
         return array($http_code, $body);
     }

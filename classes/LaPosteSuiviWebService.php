@@ -178,7 +178,10 @@ class LaPosteSuiviWebService extends ObjectModel
                 );
 
                 curl_multi_remove_handle($curl, $ch);
-                curl_close($ch);
+                // No effect since PHP 8.0 and deprecated in PHP 8.5.
+                if (PHP_VERSION_ID < 80000) {
+                    curl_close($ch);
+                }
             }
 
             curl_multi_close($curl);

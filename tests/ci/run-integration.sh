@@ -52,6 +52,13 @@ for _ in $(seq 1 120); do
         break
     fi
     if ! docker ps -q -f name="^$PS\$" | grep -q .; then
+        # The PrestaShop 9 image stops right after a successful install: its installer already removed the install
+        # folder that the entry point then fails to remove. Started again, it sees the shop installed and goes on.
+        if docker logs "$PS" 2>&1 | grep -q "Installation successful" && [ -z "${RESTARTED:-}" ]; then
+            RESTARTED=1
+            docker start "$PS" >/dev/null
+            continue
+        fi
         docker logs "$PS" 2>&1 | tail -50
         echo "PrestaShop container stopped" >&2
         exit 1
