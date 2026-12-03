@@ -63,7 +63,18 @@ L'URL de la tâche est affichée dans la configuration du module, onglet « Para
 
 Appelez-la toutes les 4 heures, depuis le module « Éditeur de tâches cron » de PrestaShop (bouton dans la configuration) ou depuis votre serveur.
 
+## Tests
+
+Les tests automatiques tournent sur GitHub Actions à chaque pull request : syntaxe PHP 7.2 à 8.5, tests unitaires, puis tests d'intégration dans PrestaShop 8.2 et 9 (Docker). Pour les lancer en local, voir [tests/README.md](tests/README.md).
+
 ## Historique
+
+### Non publié
+
+* Lecture de la réponse de l'API plus tolérante : une date invalide, une valeur d'un type inattendu ou une nouvelle clé ne bloquent plus le suivi d'une commande.
+* L'événement retenu est le plus récent, quel que soit l'ordre renvoyé par l'API.
+* Correction de la date de livraison de l'API, qui écrasait la date de prise en charge.
+* Tests automatiques (PHPUnit) et intégration continue sur PrestaShop 8.2 et 9.
 
 ### 2.2.0
 

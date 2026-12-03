@@ -1,0 +1,76 @@
+{
+    "lang": "fr_FR",
+    "scope": "open",
+    "returnCode": 200,
+    "shipment": {
+        "idShip": "8K00009775862",
+        "holder": 4,
+        "product": "colissimo",
+        "isFinal": true,
+        "timeline": [
+            {
+                "shortLabel": "Votre colis est déposé",
+                "longLabel": "Il a été remis par votre expéditeur à notre partenaire postal.",
+                "id": 1,
+                "country": "US",
+                "status": true,
+                "type": 1
+            },
+            {
+                "shortLabel": "Votre colis est arrivé en",
+                "longLabel": "",
+                "id": 2,
+                "country": "FR",
+                "status": true,
+                "type": 1
+            },
+            {
+                "shortLabel": "Vous avez refusé de vous acquitter de vos droits et taxes de douane.",
+                "longLabel": "",
+                "id": 3,
+                "country": "FR",
+                "status": true,
+                "type": 0
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 4,
+                "country": "",
+                "status": false,
+                "type": 1
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 5,
+                "country": "",
+                "status": false,
+                "type": 1
+            }
+        ],
+        "event": [
+            {
+                "code": "ET3",
+                "label": "Votre colis est arrivé en France.",
+                "date": "2021-11-27T05:11:00+01:00"
+            },
+            {
+                "code": "PC2",
+                "label": "Votre colis a été déposé par l'expéditeur chez notre partenaire postal dans son pays d'origine.",
+                "date": "2021-11-25T01:10:00+01:00"
+            }
+        ],
+        "contextData": {
+            "deliveryChoice": {
+                "deliveryChoice": 0
+            },
+            "partner": {
+                "reference": "CL652549620US"
+            },
+            "originCountry": "",
+            "arrivalCountry": "FR"
+        },
+        "url": "https://www.laposte.fr/outils/suivre-vos-envois?code=8K00009775862"
+    }
+}

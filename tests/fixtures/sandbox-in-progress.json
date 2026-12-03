@@ -1,0 +1,67 @@
+{
+    "lang": "fr_FR",
+    "scope": "open",
+    "returnCode": 200,
+    "shipment": {
+        "idShip": "LU680211095FR",
+        "holder": 1,
+        "product": "Courrier international",
+        "isFinal": false,
+        "timeline": [
+            {
+                "shortLabel": "Votre envoi est trop récent, son suivi n'est pas encore disponible sur notre site. Nous vous invitons à réessayer ultérieurement.",
+                "id": 1,
+                "country": "",
+                "status": false,
+                "type": 1
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 2,
+                "country": "",
+                "status": false,
+                "type": 1
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 3,
+                "country": "",
+                "status": false,
+                "type": 1
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 4,
+                "country": "",
+                "status": false,
+                "type": 1
+            },
+            {
+                "shortLabel": "",
+                "longLabel": "",
+                "id": 5,
+                "country": "",
+                "status": false,
+                "type": 1
+            }
+        ],
+        "event": [
+            {
+                "code": "DR1",
+                "label": "La Poste est prête à prendre en charge votre envoi. Dès qu’il nous sera confié, vous pourrez suivre son trajet ici.",
+                "date": "2021-11-27T10:10:00+01:00"
+            }
+        ],
+        "contextData": {
+            "deliveryChoice": {
+                "deliveryChoice": 0
+            },
+            "originCountry": "FR",
+            "arrivalCountry": "CN"
+        },
+        "url": "https://www.laposte.fr/outils/suivre-vos-envois?code=LU680211095FR"
+    }
+}
