@@ -61,6 +61,15 @@ abstract class IntegrationTestCase extends TestCase
             'current_state' => (int)$id_order_state,
         ), '`id_order` = '.$id_order);
         $db->delete('order_history', '`id_order` = '.$id_order);
+        // Start without invoice, so changing the state generates it like on a new order.
+        $db->execute(
+            'DELETE oi, oit, oip
+            FROM `'._DB_PREFIX_.'order_invoice` oi
+            LEFT JOIN `'._DB_PREFIX_.'order_invoice_tax` oit ON (oit.`id_order_invoice` = oi.`id_order_invoice`)
+            LEFT JOIN `'._DB_PREFIX_.'order_invoice_payment` oip ON (oip.`id_order_invoice` = oi.`id_order_invoice`)
+            WHERE oi.`id_order` = '.$id_order
+        );
+        $db->update('orders', array('invoice_number' => 0, 'delivery_number' => 0), '`id_order` = '.$id_order);
         $db->update('order_carrier', array('tracking_number' => pSQL($tracking_number)), '`id_order` = '.$id_order);
         $db->delete('lapostesuivi');
 

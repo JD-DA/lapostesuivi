@@ -192,6 +192,12 @@ class LaPosteSuiviTracker
             return;
         }
 
+        // Generating the invoice of the new state needs a currency. A front controller has one, a script may not.
+        $context = Context::getContext();
+        if (!isset($context->currency) || !Validate::isLoadedObject($context->currency)) {
+            $context->currency = new Currency((int)$order->id_currency);
+        }
+
         $email_sent = $order->setCurrentState($new_state, $id_employee);
 
         // setCurrentState() returns the result of the email, check the state itself.
