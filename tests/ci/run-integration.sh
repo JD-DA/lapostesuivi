@@ -70,7 +70,7 @@ if ! docker exec "$PS" test -f /var/www/html/app/config/parameters.php; then
     echo "PrestaShop installation failed" >&2
     exit 1
 fi
-docker exec "$PS" php -r 'require "/var/www/html/config/config.inc.php"; echo "PrestaShop ", _PS_VERSION_, " - PHP ", PHP_VERSION, PHP_EOL;'
+docker exec -u www-data "$PS" php -r 'require "/var/www/html/config/config.inc.php"; echo "PrestaShop ", _PS_VERSION_, " - PHP ", PHP_VERSION, PHP_EOL;'
 echo "::endgroup::"
 
 echo "::group::Install the module"
@@ -81,7 +81,8 @@ docker exec "$PS" sh -c '
     cd /var/www/html
     # Development mode turns every deprecation into an error page, a shop runs in production mode.
     sed -i "s/define(.\x27_PS_MODE_DEV_\x27, true);/define(\x27_PS_MODE_DEV_\x27, false);/" config/defines.inc.php
-    chown -R www-data:www-data modules/lapostesuivi
+    # Files created as root in var/ (cache) would make the shop fail when it writes them.
+    chown -R www-data:www-data modules/lapostesuivi var
     runuser -u www-data -- php bin/console prestashop:module install lapostesuivi
 '
 echo "::endgroup::"
