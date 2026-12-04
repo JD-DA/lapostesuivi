@@ -1,0 +1,81 @@
+% Shared layout of the La Poste Suivi documentation.
+% Each language file loads babel with its language, then \input{preamble}.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\providecommand{\lpsversion}{dev}
+\newcommand{\lpsrepository}{https://github.com/JD-DA/lapostesuivi}
+
+\definecolor{lpsblue}{HTML}{003DA5}
+\definecolor{lpsyellow}{HTML}{FFC423}
+\definecolor{lpsgrey}{HTML}{5F6368}
+
+\hypersetup{colorlinks=true,linkcolor=lpsblue,urlcolor=lpsblue}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\titleformat{\section}{\Large\bfseries\color{lpsblue}}{\thesection}{0.8em}{}[{\color{lpsyellow}\titlerule[1.5pt]}]
+\titleformat{\subsection}{\large\bfseries\color{lpsblue}}{\thesubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{lpsgrey}La Poste Suivi \lpsversion}
+\fancyhead[R]{\small\color{lpsgrey}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% \screenshot{file}{caption}: a screenshot of documentation/src/images, or a placeholder when it is missing.
+\newcommand{\screenshot}[2]{%
+  \begin{figure}[htbp]
+    \centering
+    \IfFileExists{images/#1}{%
+      \fcolorbox{lpsgrey!40}{white}{\includegraphics[width=0.95\linewidth,height=0.42\textheight,keepaspectratio]{images/#1}}%
+    }{%
+      \fbox{\parbox[c][3cm][c]{0.8\linewidth}{\centering\ttfamily images/#1}}%
+    }
+    \caption{#2}
+  \end{figure}
+}
+
+\newtcolorbox{tip}[1]{colback=lpsblue!5,colframe=lpsblue,fonttitle=\bfseries,title={#1},arc=2pt,boxrule=0.8pt}
+\newtcolorbox{warning}[1]{colback=lpsyellow!12,colframe=lpsyellow!80!black,coltitle=black,fonttitle=\bfseries,title={#1},arc=2pt,boxrule=0.8pt}
+
+% Labels of the back office, as the merchant reads them.
+\newcommand{\ui}[1]{\textsf{\bfseries #1}}
+
+% \lpstitlepage{title}{subtitle}{version label}{date label}{license label}
+\newcommand{\lpstitlepage}[5]{%
+  \begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \IfFileExists{../../logo.png}{\includegraphics[width=3.2cm]{../../logo.png}\par}{}
+    \vspace{1.2cm}
+    {\Huge\bfseries\color{lpsblue} #1\par}
+    \vspace{0.4cm}
+    {\Large #2\par}
+    \vspace{0.6cm}
+    {\color{lpsyellow}\rule{0.5\linewidth}{2pt}\par}
+    \vfill
+    \begin{tabular}{ll}
+      #3 & \lpsversion \\
+      #4 & \today \\
+      PrestaShop & 1.7.7 -- 9 \\
+      #5 & CC BY-SA 4.0 \\
+    \end{tabular}\par
+    \vspace{1cm}
+    {\small\url{\lpsrepository}\par}
+  \end{titlepage}
+}

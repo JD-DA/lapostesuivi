@@ -1,0 +1,170 @@
+\documentclass[11pt]{article}
+\usepackage[spanish,es-noshorthands]{babel}
+\input{preamble}
+% The back office is shown in English: the module is translated into French and English only.
+\newcommand{\img}[1]{en/#1}
+
+\begin{document}
+
+\lpstitlepage{La Poste Suivi}{Módulo PrestaShop de seguimiento de paquetes La Poste, Colissimo y Chronopost}{Versión}{Fecha}{Licencia}
+
+\tableofcontents
+\newpage
+
+\section{Presentación}
+
+La Poste Suivi sigue los paquetes de sus pedidos con la API oficial Suivi (seguimiento) de La Poste y actualiza automáticamente el estado de los pedidos. Un solo módulo sigue los envíos de La Poste, Colissimo y Chronopost.
+
+\begin{itemize}
+  \item Actualización automática del seguimiento y del estado de los pedidos mediante una tarea programada (cada 4~horas).
+  \item Los pedidos pasan automáticamente a ``Enviado'' y luego a ``Entregado'', con el correo electrónico habitual al cliente.
+  \item Detección de incidencias de entrega (paquete devuelto, no entregable, retenido en aduana) con un estado de pedido propio.
+  \item Pestaña \ui{La Poste Suivi} en la ficha del pedido y columna \ui{Tracking number} en la lista de pedidos.
+  \item Página \ui{Pedidos > La Poste Suivi} que resume todos los seguimientos en curso.
+  \item Seguimiento visible para el cliente en el detalle de su pedido, con un enlace al sitio web de La Poste.
+\end{itemize}
+
+\begin{tip}{Idioma del módulo}
+El módulo está traducido al francés y al inglés. En un back office en español, sus textos aparecen en inglés: esta documentación los cita tal como se muestran.
+\end{tip}
+
+\section{Requisitos}
+
+\begin{itemize}
+  \item PrestaShop 1.7.7 a 9 (probado en PrestaShop 8.2 y 9.2). Para PrestaShop 1.6 o 1.7.0 a 1.7.6, utilice la versión 2.1.0 del módulo.
+  \item PHP 7.2 o posterior, con la extensión cURL.
+  \item Una clave gratuita de la API Suivi de La Poste (X-Okapi-Key): cree una cuenta en \url{https://developer.laposte.fr/products/suivi/latest} y suscríbase a la oferta Suivi.
+  \item Transportistas La Poste, Colissimo o Chronopost cuyos pedidos reciben un número de seguimiento.
+\end{itemize}
+
+\section{Instalación y actualización}
+
+\begin{enumerate}
+  \item Descargue el archivo \texttt{lapostesuivi-vX.Y.Z.zip} de la última versión en \url{\lpsrepository/releases}.
+  \item En el back office, abra \ui{Módulos > Gestor de módulos} y haga clic en \ui{Subir un módulo}.
+  \item Suelte el archivo zip. PrestaShop instala el módulo y propone configurarlo.
+\end{enumerate}
+
+Para actualizar el módulo, suba el zip de la nueva versión de la misma manera: PrestaShop conserva la configuración y ejecuta los scripts de actualización.
+
+\begin{warning}{Actualización desde la versión 2.1.0}
+La dirección de la tarea programada cambió en la versión 2.2.0. La actualización corrige automáticamente la tarea del módulo ``Gestor de tareas cron''. Si su servidor llama a la dirección antigua, sustitúyala por la que aparece en la pestaña \ui{Settings} (véase la sección~\ref{sec:cron}).
+\end{warning}
+
+\section{Configuración}
+
+Abra la configuración desde \ui{Módulos > Gestor de módulos}, botón \ui{Configurar} del módulo. La cabecera enlaza con esta documentación en cuatro idiomas (primero el de su back office), con el informe de errores y con la licencia. La configuración tiene cuatro pestañas.
+
+\screenshot{\img{config-header.png}}{Cabecera de la configuración del módulo}
+
+\subsection{Authentication (autenticación)}
+
+\begin{description}
+  \item[X-Okapi-Key] la clave de su proyecto en el sitio web La Poste Developer. Autentica cada llamada a la API Suivi.
+  \item[Debug mode] muestra trazas y errores detallados. Manténgalo desactivado en producción.
+\end{description}
+
+\screenshot{\img{config-authentication.png}}{Pestaña Authentication}
+
+\subsection{Carriers (transportistas)}
+
+Seleccione los transportistas cuyos paquetes sigue La Poste. Solo se siguen los pedidos realizados con estos transportistas. Haga clic en un transportista y luego en \ui{Add}, o en \ui{Remove} para quitarlo.
+
+\screenshot{\img{config-carriers.png}}{Pestaña Carriers}
+
+\subsection{Status (estados)}
+\label{sec:states}
+
+\begin{description}
+  \item[Shipped order state] estado aplicado cuando La Poste se ha hecho cargo del paquete (normalmente ``Enviado''). Se aplica una sola vez por pedido.
+  \item[Delivered order state] estado aplicado cuando el paquete se entrega al destinatario (normalmente ``Entregado''). Un pedido entregado deja de seguirse y su estado ya no cambia.
+  \item[Delivery incident order state] estado aplicado cuando La Poste termina el seguimiento sin entregar al destinatario. Por defecto, el estado ``Delivery incident'' creado por el módulo, que no envía correo al cliente. Elija ``Do not change the order state'' para conservar el estado actual.
+  \item[Order State that should not be tracked] los pedidos en estos estados no se siguen, por ejemplo ``Cancelado'' o ``Reembolsado''.
+\end{description}
+
+\screenshot{\img{config-status.png}}{Pestaña Status}
+
+\subsection{Settings (parámetros)}
+\label{sec:cron}
+
+\begin{description}
+  \item[Track orders until] antigüedad máxima de los pedidos seguidos, 2~semanas por defecto. Auméntela si sus pedidos se envían mucho tiempo después de realizarse.
+  \item[Cron task employee] empleado registrado en el historial del pedido cuando cambia el estado.
+  \item[Cron task] dirección que debe llamarse cada 4~horas, desde su servidor o un servicio de tareas programadas en línea. Si el módulo ``Gestor de tareas cron'' de PrestaShop está instalado, un botón añade la tarea con un clic.
+\end{description}
+
+La dirección tiene la forma \texttt{https://su-tienda.es/module/lapostesuivi/cron?token=XXXX}. El token es propio de su tienda: no lo comparta.
+
+\screenshot{\img{config-settings.png}}{Pestaña Settings}
+
+\section{Funcionamiento del seguimiento}
+
+En cada ejecución, la tarea programada:
+\begin{enumerate}
+  \item selecciona los pedidos realizados con un transportista seguido, que tienen un número de seguimiento, que son más recientes que el límite elegido y que no están entregados ni en un estado excluido;
+  \item consulta la API Suivi de La Poste para todos esos paquetes;
+  \item guarda el último evento de cada paquete y cambia el estado del pedido si es necesario.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.42\linewidth}X}
+  \toprule
+  \textbf{Evento de La Poste} & \textbf{Efecto en el pedido} \\
+  \midrule
+  Paquete admitido, en tránsito & Estado ``enviado'', una sola vez \\
+  Entregado al destinatario (DI0, DI1) & Estado ``entregado'', fin del seguimiento \\
+  Devuelto al remitente (RE1), no entregable (ND1), retenido en aduana (DO3), entregado al remitente (DI2), seguimiento terminado sin entrega & Estado ``incidencia de entrega'', el pedido sigue en seguimiento \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Un pedido con incidencia no vuelve a ``enviado'': solo una entrega al destinatario lo pasa a ``entregado''.
+
+\section{Seguimiento en el back office}
+
+\subsection{Ficha del pedido}
+
+La pestaña \ui{La Poste Suivi} de la ficha del pedido muestra el número de seguimiento, la fecha y la descripción del último evento, y un botón hacia la página de seguimiento de La Poste.
+
+\screenshot{\img{order-tab.png}}{Pestaña La Poste Suivi de la ficha del pedido}
+
+\subsection{Lista de pedidos}
+
+La columna \ui{Tracking number} de \ui{Pedidos > Pedidos} muestra el número de seguimiento de cada pedido.
+
+\screenshot{\img{orders-list.png}}{Columna Tracking number de la lista de pedidos}
+
+\subsection{Pedidos > La Poste Suivi}
+
+Esta página lista los pedidos seguidos por el módulo con el último evento de cada paquete. Refleja la última ejecución de la tarea programada: ejecute la tarea para actualizarla.
+
+\screenshot{\img{admin-tab.png}}{Página Pedidos > La Poste Suivi}
+
+\section{Seguimiento para el cliente}
+
+En \ui{Mi cuenta > Historial de pedidos}, el detalle de un pedido seguido muestra el número de seguimiento, el último evento y un botón \ui{Track} hacia el sitio web de La Poste.
+
+\screenshot{\img{front-order.png}}{Seguimiento en el detalle del pedido, lado cliente}
+
+\section{Solución de problemas}
+
+\begin{description}
+  \item[No se sigue ningún pedido] compruebe los transportistas seleccionados, que el pedido tiene un número de seguimiento, que es más reciente que el límite y que su estado no está excluido.
+  \item[La tarea programada responde 403] el token de la dirección es incorrecto. Copie de nuevo la dirección desde la pestaña \ui{Settings}.
+  \item[Error de autenticación de la API] compruebe la X-Okapi-Key y su suscripción a la oferta Suivi en el sitio web La Poste Developer.
+  \item[El módulo no funciona] compruebe que la extensión PHP cURL está activada. Active el modo debug en una tienda de pruebas para ver los errores.
+\end{description}
+
+\section{Soporte y contribución}
+
+Este módulo gratuito se proporciona ``tal cual'', sin garantía ni soporte técnico. Su webmaster o agencia web puede adaptarlo a su tienda.
+
+Para informar de un error, abra una issue en \url{\lpsrepository/issues} indicando sus versiones de PrestaShop, PHP y del módulo. No publique nunca su clave de API. Las contribuciones son bienvenidas mediante pull request en el mismo repositorio.
+
+\section{Licencia y origen}
+
+El módulo se distribuye bajo la licencia Creative Commons Atribución-CompartirIgual 4.0 Internacional (CC BY-SA 4.0): \url{https://creativecommons.org/licenses/by-sa/4.0/deed.es}.
+
+Está basado en el módulo La Poste Suivi de Alexandre Debusschere (debuss-a), Copyright \copyright{} 2018 Common-Services, modificado desde la versión 2.2.0. Esta versión se mantiene de forma independiente en \url{\lpsrepository} y no está afiliada a Common-Services.
+
+\end{document}

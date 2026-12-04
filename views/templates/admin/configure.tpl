@@ -13,8 +13,13 @@
 		</p>
 		<ul>
 			<li>
-				<a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/readme_fr.pdf" target="_blank">DOCUMENTATION</a>
-				/ <a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/readme_fr.html" target="_blank">README</a>
+				{foreach from=$lps_documentation key=lps_iso item=lps_link name=lps_documentation}
+					{if $smarty.foreach.lps_documentation.first}
+						<a href="{$lps_link|escape:'htmlall':'UTF-8'}" target="_blank">DOCUMENTATION ({$lps_iso|upper|escape:'htmlall':'UTF-8'})</a>
+					{else}
+						&middot; <a href="{$lps_link|escape:'htmlall':'UTF-8'}" target="_blank">{$lps_iso|upper|escape:'htmlall':'UTF-8'}</a>
+					{/if}
+				{/foreach}
 				/ <a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/license.html" target="_blank">LICENSE</a>
 			</li>
 		</ul>

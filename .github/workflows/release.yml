@@ -1,0 +1,52 @@
+name: Release
+
+# Builds the PDF documentation (fr, en, es, de) and the installable zip of the module, then attaches them
+# to the GitHub release. Run by hand (Actions > Release > Run workflow) to get them as a build artifact only.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Documentation and module zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-lang-french texlive-lang-german texlive-lang-spanish lmodern
+
+      - name: Check that the tag matches the module version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="$(sed -n "s/.*\$this->version = '\([^']*\)'.*/\1/p" lapostesuivi.php | head -n1)"
+          if [ "${TAG#v}" != "$VERSION" ]; then
+            echo "::error::The release tag $TAG does not match the module version $VERSION (lapostesuivi.php)"
+            exit 1
+          fi
+
+      - name: Build
+        run: .github/scripts/build-release.sh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lapostesuivi
+          path: dist/
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
