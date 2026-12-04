@@ -79,6 +79,11 @@ $_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_82749abd6fb
 $_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_84c5e3e99a3639c800fa9dad2ebc206b'] = 'Tache planifiée';
 $_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_ae60f11ab51860bdb22794a943335a34'] = 'semaines';
 $_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_172a8327fcd3685ab3c0f740d031da09'] = 'semaine';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_8bdd570443c5ef6211b11cb8fb080d60'] = 'État de commande en cas d\'incident de livraison';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_22e74fafe056895c9a8ff4ad65fa8ad0'] = 'Sélectionnez l\'état à appliquer quand La Poste termine le suivi sans livrer le colis :';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_b1cb5008bb20d2b3ffe78c9af7edb3a8'] = 'retourné ou distribué à l\'expéditeur, non distribuable, retenu en douane.';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_f010c460e1dc6c970208cfc084be5c86'] = 'Seule une distribution au destinataire applique l\'état « livré ».';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_f054bcf4a245434d659063f252c3fc6a'] = 'Ne pas changer l\'état de la commande';
 $_MODULE['<{lapostesuivi}prestashop>lapostesuivihookshandler_5068c162a60b5859f973f701333f45c5'] = 'Numéro de suivi';
 $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_b718adec73e04ce3ec720dd11a06a308'] = 'ID';
 $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_44749712dbec183e983dcd78a7736c41'] = 'Date';

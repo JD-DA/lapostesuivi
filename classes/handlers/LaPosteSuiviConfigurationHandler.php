@@ -111,6 +111,7 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
             'LPS_DEBUG' => Configuration::get('LPS_DEBUG'),
             'LPS_SHIPPED_ORDER_STATE' => Configuration::get('LPS_SHIPPED_ORDER_STATE'),
             'LPS_DELIVERED_ORDER_STATE' => Configuration::get('LPS_DELIVERED_ORDER_STATE'),
+            'LPS_INCIDENT_ORDER_STATE' => (int)Configuration::get('LPS_INCIDENT_ORDER_STATE'),
             'selected_tab' => Tools::getValue('selected_tab', 'nav-authentication'),
             'carriers' => $selected_carriers,
             'status' => $selected_status
@@ -241,6 +242,17 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
                     'desc' => $this->l('Select the order state to set on your orders when they are delivered.')
                 ),
                 array(
+                    'type' => 'select',
+                    'name' => 'LPS_INCIDENT_ORDER_STATE',
+                    'label' => $this->l('Delivery incident order state'),
+                    'options' => $this->getIncidentOrderStateOptions(),
+                    'desc' => array(
+                        $this->l('Select the order state to set when La Poste ends the tracking without delivering the package:').' '.
+                            $this->l('returned or delivered to the sender, not deliverable, held in customs.'),
+                        $this->l('Only a delivery to the recipient sets the delivered order state.')
+                    )
+                ),
+                array(
                     'type' => 'swap',
                     'label' => $this->l('Order State that should not be tracked'),
                     'name' => 'status',
@@ -353,6 +365,32 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
         $options = array();
 
         foreach (LaPosteSuiviOrderState::getOrderStatesShipped(Context::getContext()->language->id) as $order_state) {
+            $options[] = array(
+                'value' => $order_state['id_order_state'],
+                'name' => $order_state['name']
+            );
+        }
+
+        return array(
+            'query' => $options,
+            'id' => 'value',
+            'name' => 'name'
+        );
+    }
+
+    /**
+     * @return array
+     */
+    protected function getIncidentOrderStateOptions()
+    {
+        $options = array(
+            array(
+                'value' => 0,
+                'name' => $this->l('Do not change the order state')
+            )
+        );
+
+        foreach (OrderState::getOrderStates(Context::getContext()->language->id) as $order_state) {
             $options[] = array(
                 'value' => $order_state['id_order_state'],
                 'name' => $order_state['name']

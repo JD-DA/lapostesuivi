@@ -69,8 +69,11 @@ Les tests automatiques tournent sur GitHub Actions à chaque pull request : synt
 
 ## Historique
 
-### Non publié
+### 2.2.1
 
+* Correction : une commande ne passe en « Livré » que si le dernier événement du colis est une distribution au destinataire (DI0 ou DI1). Avant, tout colis marqué « terminé » par La Poste passait en « Livré », y compris un colis refusé en douane, non distribuable ou retourné à l'expéditeur, avec l'e-mail « livré » au client.
+* Nouvel état de commande « Incident de livraison », créé à l'installation et à la mise à jour. Il est appliqué quand La Poste termine le suivi sans livraison, ou sur les événements RE1 (retourné à l'expéditeur), ND1 (non distribuable), DO3 (retenu en douane) et DI2 (distribué à l'expéditeur). Il n'envoie pas d'e-mail au client. Le réglage « État de commande en cas d'incident de livraison » (onglet « Statuts ») permet de choisir un autre état, ou de ne pas changer l'état.
+* Une commande en incident reste suivie et passe en « Livré » si le colis est finalement distribué.
 * Lecture de la réponse de l'API plus tolérante : une date invalide, une valeur d'un type inattendu ou une nouvelle clé ne bloquent plus le suivi d'une commande.
 * L'événement retenu est le plus récent, quel que soit l'ordre renvoyé par l'API.
 * Correction de la date de livraison de l'API, qui écrasait la date de prise en charge.
