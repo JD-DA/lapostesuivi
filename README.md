@@ -99,7 +99,7 @@ Les tests automatiques tournent sur GitHub Actions à chaque pull request : synt
 
 ## Historique
 
-### Prochaine version
+### 2.2.2
 
 * Documentation réécrite en LaTeX, en français, anglais, espagnol et allemand, avec captures d'écran. Les PDF sont générés et joints à chaque release GitHub, et inclus dans le zip du module. La configuration du module propose la documentation dans la langue de l'employé.
 * Le module n'est plus présenté comme affilié à Common-Services ; l'attribution à l'auteur original est conservée. Les liens (rapport de bug, contribution) pointent vers ce dépôt.
