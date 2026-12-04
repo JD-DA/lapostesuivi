@@ -55,4 +55,24 @@ class DocumentationTest extends TestCase
             $links['es']
         );
     }
+
+    public function testImagesOfTheReadmeAndOfTheDocumentationExist()
+    {
+        $root = dirname(dirname(__DIR__));
+        preg_match_all('/\]\(((?!https?:)[^)]+\.png)\)/', file_get_contents($root.'/README.md'), $matches);
+        $this->assertNotEmpty($matches[1], 'The README shows screenshots');
+        foreach ($matches[1] as $image) {
+            $this->assertFileExists($root.'/'.$image);
+        }
+
+        foreach (LaPosteSuiviTools::$documentation_languages as $iso) {
+            $source = file_get_contents($root.'/documentation/src/lapostesuivi-'.$iso.'.tex');
+            preg_match('/\\\\newcommand\{\\\\img\}\[1\]\{(\w+)\//', $source, $folder);
+            preg_match_all('/\\\\screenshot\{\\\\img\{([^}]+)\}\}/', $source, $images);
+            $this->assertNotEmpty($images[1], $iso);
+            foreach ($images[1] as $image) {
+                $this->assertFileExists($root.'/documentation/src/images/'.$folder[1].'/'.$image, $iso);
+            }
+        }
+    }
 }

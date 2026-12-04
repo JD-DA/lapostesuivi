@@ -1,67 +1,62 @@
 # La Poste Suivi
 
-## À propos
+**Module PrestaShop de suivi des colis La Poste, Colissimo et Chronopost, avec mise à jour automatique de l'état des commandes.**
 
-La Poste Suivi est une solution de suivie professionnelle en back-office utilisant l'API Suivi de La Poste.  
-**Suivre vos colis La Poste, Colissimo et Chronopost avec un seul module** devient possible, et même changer de statut automatiquement en fonction du suivi !
+[![Tests](https://github.com/JD-DA/lapostesuivi/actions/workflows/tests.yml/badge.svg)](https://github.com/JD-DA/lapostesuivi/actions/workflows/tests.yml)
+![PrestaShop 1.7.7 à 9](https://img.shields.io/badge/PrestaShop-1.7.7%20%C3%A0%209-df0067)
+![PHP 7.2+](https://img.shields.io/badge/PHP-7.2%2B-777bb4)
+[![Licence CC BY-SA 4.0](https://img.shields.io/badge/licence-CC%20BY--SA%204.0-lightgrey)](LICENSE.md)
 
-## Fonctionnalités
+La Poste Suivi interroge l'[API Suivi officielle de La Poste](https://developer.laposte.fr/products/suivi/latest) toutes les 4 heures pour toutes vos commandes expédiées. Il enregistre le dernier événement de chaque colis, l'affiche au marchand et au client, et fait passer les commandes en « Expédié », « Livré » ou « Incident de livraison » sans intervention.
 
-La nouvelle API La Poste vous permettra de suivre aussi bien vos colis La Poste, Colissimo et Chronopost de façon simple et automatisée grâce à une interface claire et sans fioriture.  
-Il est également possible de changer le statut des commandes automatiquement en fonction des statuts de suivi des colis.
- 
-Il suffit de souscrire à l'API sur [https://developer.laposte.fr/products/suivi/latest](https://developer.laposte.fr/products/suivi/latest) pour recevoir votre clé API.
+![Suivi des commandes dans Commandes > La Poste Suivi](documentation/src/images/fr/admin-tab.png)
 
-Le service est fiable et pérenne, vous utilisez une API officielle La Poste ce qui vous garanti le bon fonctionnement du service.
+## Ce que fait le module
 
+### Pour le marchand
 
-## Les "+" pour vous
+* **États de commande automatiques** : « Expédié » dès que La Poste prend le colis en charge, « Livré » à la distribution au destinataire, avec l'e-mail habituel au client.
+* **Incidents de livraison détectés** : colis retourné à l'expéditeur, non distribuable ou retenu en douane passent dans un état « Incident de livraison » (sans e-mail au client), pour que vous puissiez réagir.
+* **Une page de synthèse** `Commandes > La Poste Suivi` avec l'état, le numéro et le dernier événement de chaque colis suivi.
+* **Un onglet « La Poste Suivi » sur la fiche commande** et une **colonne « Numéro de suivi »** dans la liste des commandes.
+* **Configuration en 2 minutes** : une clé d'API gratuite, les transporteurs à suivre, les états à appliquer.
+* **Tâche planifiée prête à l'emploi** : une URL protégée par un jeton, ajoutée en un clic au module « Éditeur de tâches cron » de PrestaShop.
+* Fonctionne avec tout transporteur dont la commande a un numéro de suivi (saisi à la main ou par un module de transport).
 
-* Module de suivi simple et efficace (~2 minutes pour la configuration)
-* Mise à jour automatique des suivis et statuts de vos commandes
-* Le suivi est affiché au marchand dans un nouvel onglet dédié sur la fiche de commande
-* Un résumé de tous les suivis est disponible dans le nouvel onglet Commandes > La Poste Suivi
-* Le numéro de suivi est affiché dans la liste de vos commandes
-* Le suivi est affiché au client (front-office) dans l'historique des commandes
-* Ajout de la tache planifiée automatiquement dans le module "Éditeur de tâches cron" de PrestaShop
-* Compatible avec les modules Colissimo et SoNice
+| Fiche commande | Liste des commandes |
+| --- | --- |
+| ![Onglet La Poste Suivi de la fiche commande](documentation/src/images/fr/order-tab.png) | ![Colonne Numéro de suivi](documentation/src/images/fr/orders-list.png) |
 
-## Les "+" pour le client
+### Pour le client
 
-* L'assurance de savoir à tout moment l'avancement de la livraison, la position du colis
-* Une information claire et pertinente
+Le détail de la commande, dans son compte, affiche le numéro de suivi, le dernier événement et un bouton vers la page de suivi de La Poste.
 
-## Limite de support
+![Suivi dans le détail de la commande, côté client](documentation/src/images/fr/front-order.png)
 
-Il s’agit d’un module gratuit mis à la disposition de la communauté PrestaShop, ainsi, aucun support technique ne sera fourni de notre part.
-Le module est fourni “tel quel”, sans garantie d’aucune sorte (voir LICENCE.md).
+## Comment ça marche
 
-Le module étant relativement simple, en cas de support technique, votre webmaster et/ou agence web devraient avoir les connaissances techniques nécessaires à la correction et/ou adaptation du module à votre boutique.
+Toutes les 4 heures, la tâche planifiée sélectionne les commandes passées avec un transporteur suivi, qui ont un numéro de suivi, sont récentes (2 semaines par défaut) et ne sont ni livrées ni dans un état exclu. Elle interroge l'API Suivi pour tous ces colis en une fois, puis :
 
-En cas de bug avéré, vous pouvez nous soumettre un rapport de bug sur GitHub en suivant la procédure décrite dans l’entête de la configuration du module :
-[https://github.com/JD-DA/lapostesuivi/issues](https://github.com/JD-DA/lapostesuivi/issues)
+| Événement La Poste | État de la commande |
+| --- | --- |
+| Colis pris en charge, en cours d'acheminement | « Expédié » (une seule fois) |
+| Distribué au destinataire (DI0, DI1) | « Livré », fin du suivi |
+| Retourné (RE1), non distribuable (ND1), retenu en douane (DO3), distribué à l'expéditeur (DI2), suivi terminé sans livraison | « Incident de livraison », la commande reste suivie |
 
-## Origine et licence
+Une commande livrée n'est jamais remise en « Expédié ». Les trois états se choisissent dans la configuration.
 
-Ce module est basé sur le module La Poste Suivi d'Alexandre Debusschere (debuss-a), Copyright (c) 2018 Common-Services, publié sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Le module original n'étant plus maintenu, il a été modifié à partir de la version 2.2.0 (voir l'historique ci-dessous) et est distribué sous la même licence (voir [LICENSE.md](LICENSE.md)).
+## Installation
 
-Cette version est maintenue indépendamment sur [https://github.com/JD-DA/lapostesuivi](https://github.com/JD-DA/lapostesuivi) et n'est pas affiliée à Common-Services. Pour toute question ou rapport de bug, utilisez ce dépôt et non Common-Services.
+1. Téléchargez `lapostesuivi-vX.Y.Z.zip` depuis la [dernière release](https://github.com/JD-DA/lapostesuivi/releases/latest).
+2. Dans le back-office : `Modules > Gestionnaire de modules > Installer un module`, déposez le zip.
+3. Créez un compte sur [La Poste Developer](https://developer.laposte.fr/products/suivi/latest), abonnez-vous à l'offre Suivi (gratuite) et copiez votre clé X-Okapi-Key.
+4. Dans la configuration du module, collez la clé, choisissez les transporteurs et les états, puis mettez en place la tâche planifiée (onglet « Paramètres »).
 
-## Compatibilité
+| Configuration | |
+| --- | --- |
+| ![Onglet Authentification](documentation/src/images/fr/config-authentication.png) | ![Onglet Statuts](documentation/src/images/fr/config-status.png) |
 
-PrestaShop 1.7.7 à 9 (testé sur PrestaShop 8.2.9 avec PHP 8.1 et PrestaShop 9.2.1 avec PHP 8.5).
-
-Pour PrestaShop 1.6 ou 1.7.0 à 1.7.6, utilisez la version 2.1.0 du module.
-
-## Prérequis
-
-* Technique :
-  * Librairie **cURL** installée
-  * PHP 7.2 ou plus récent
-* API :
-  * S'inscrire et créer un projet pour l'API Suivi sur [https://developer.laposte.fr/products/suivi/latest](https://developer.laposte.fr/products/suivi/latest)
-
-## Tâche planifiée (cron)
+### Tâche planifiée (cron)
 
 L'URL de la tâche est affichée dans la configuration du module, onglet « Paramètres ». Elle a la forme :
 
@@ -69,11 +64,46 @@ L'URL de la tâche est affichée dans la configuration du module, onglet « Para
 
 Appelez-la toutes les 4 heures, depuis le module « Éditeur de tâches cron » de PrestaShop (bouton dans la configuration) ou depuis votre serveur.
 
+## Documentation
+
+La documentation complète (installation, configuration, fonctionnement, dépannage) est disponible en PDF dans quatre langues, jointe à chaque release et incluse dans le zip du module :
+
+* [Français](https://github.com/JD-DA/lapostesuivi/releases/latest/download/lapostesuivi-fr.pdf)
+* [English](https://github.com/JD-DA/lapostesuivi/releases/latest/download/lapostesuivi-en.pdf)
+* [Español](https://github.com/JD-DA/lapostesuivi/releases/latest/download/lapostesuivi-es.pdf)
+* [Deutsch](https://github.com/JD-DA/lapostesuivi/releases/latest/download/lapostesuivi-de.pdf)
+
+Les sources LaTeX sont dans [documentation/src](documentation/src) (`documentation/src/build.sh` pour générer les PDF).
+
+## Compatibilité et prérequis
+
+* PrestaShop 1.7.7 à 9 (testé sur PrestaShop 8.2.9 avec PHP 8.1 et PrestaShop 9.2.1 avec PHP 8.5). Pour PrestaShop 1.6 ou 1.7.0 à 1.7.6, utilisez la version 2.1.0 du module.
+* PHP 7.2 ou plus récent, avec l'extension **cURL**.
+* Une clé de l'API Suivi de La Poste (gratuite).
+
+## Support
+
+Il s'agit d'un module gratuit mis à la disposition de la communauté PrestaShop : il est fourni « tel quel », sans garantie d'aucune sorte ni support technique (voir [LICENSE.md](LICENSE.md)). Le module étant relativement simple, votre webmaster ou votre agence web pourra l'adapter à votre boutique.
+
+En cas de bug avéré, ouvrez une issue sur [https://github.com/JD-DA/lapostesuivi/issues](https://github.com/JD-DA/lapostesuivi/issues) en suivant [CONTRIBUTING.md](CONTRIBUTING.md). Les contributions sont les bienvenues.
+
+## Origine et licence
+
+Ce module est basé sur le module La Poste Suivi d'Alexandre Debusschere (debuss-a), Copyright (c) 2018 Common-Services, publié sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Le module original n'étant plus maintenu, il a été modifié à partir de la version 2.2.0 (voir l'historique ci-dessous) et est distribué sous la même licence (voir [LICENSE.md](LICENSE.md)).
+
+Cette version est maintenue indépendamment sur [https://github.com/JD-DA/lapostesuivi](https://github.com/JD-DA/lapostesuivi) et n'est pas affiliée à Common-Services. Pour toute question ou rapport de bug, utilisez ce dépôt et non Common-Services.
+
 ## Tests
 
 Les tests automatiques tournent sur GitHub Actions à chaque pull request : syntaxe PHP 7.2 à 8.5, tests unitaires, puis tests d'intégration dans PrestaShop 8.2 et 9 (Docker). Pour les lancer en local, voir [tests/README.md](tests/README.md).
 
 ## Historique
+
+### Prochaine version
+
+* Documentation réécrite en LaTeX, en français, anglais, espagnol et allemand, avec captures d'écran. Les PDF sont générés et joints à chaque release GitHub, et inclus dans le zip du module. La configuration du module propose la documentation dans la langue de l'employé.
+* Le module n'est plus présenté comme affilié à Common-Services ; l'attribution à l'auteur original est conservée. Les liens (rapport de bug, contribution) pointent vers ce dépôt.
+* Correction de l'aide du champ « Tâche planifiée », qui affichait l'aide des transporteurs quand le module « Éditeur de tâches cron » n'est pas installé.
 
 ### 2.2.1
 
