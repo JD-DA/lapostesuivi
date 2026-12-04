@@ -78,7 +78,7 @@ class LaPosteSuiviApiResponse
      */
     public function setReturnCode($return_code)
     {
-        $this->return_code = $return_code;
+        $this->return_code = (int)$return_code;
     }
 
     /**
@@ -126,14 +126,42 @@ class LaPosteSuiviApiResponse
      */
     public function setShipment($data)
     {
-        $shipment = new LaPosteSuiviApiShipment();
-        foreach ($data as $parameter => $value) {
-            if (method_exists($shipment, 'set'.$parameter)) {
-                $shipment->{'set'.$parameter}($value);
-            }
+        $this->shipment = is_array($data) ?
+            LaPosteSuiviApiHydrator::hydrate(new LaPosteSuiviApiShipment(), $data) :
+            null;
+    }
+
+    /**
+     * Build a response from a raw HTTP answer of the API.
+     *
+     * @param string|null $body JSON body
+     * @param int $http_code
+     * @param string $error Transfer error (cURL)
+     * @return LaPosteSuiviApiResponse
+     */
+    public static function fromHttp($body, $http_code = 0, $error = '')
+    {
+        $response = new self();
+        $data = json_decode((string)$body, true);
+
+        if (!is_array($data)) {
+            $response->setReturnCode($http_code ?: 0);
+            $response->setReturnMessage($error ?: 'Invalid response from the API (HTTP '.(int)$http_code.').');
+
+            return $response;
         }
 
-        $this->shipment = $shipment;
+        LaPosteSuiviApiHydrator::hydrate($response, $data);
+
+        if (!$response->getReturnCode()) {
+            $response->setReturnCode($http_code);
+        }
+
+        if (!$response->getIdShip() && $response->getShipment()) {
+            $response->setIdShip($response->getShipment()->getIdShip());
+        }
+
+        return $response;
     }
 
     /**
@@ -155,7 +183,7 @@ class LaPosteSuiviApiResponse
     }
 
     /**
-     * Most recent event (the API returns events newest first).
+     * Most recent dated event. The API returns events newest first, the first one wins when two have the same date.
      *
      * @return LaPosteSuiviApiEvent|null
      */
@@ -165,14 +193,18 @@ class LaPosteSuiviApiResponse
             return null;
         }
 
-        $events = $this->shipment->getEvent();
-        if (!is_array($events) || !count($events)) {
-            return null;
+        $last_event = null;
+        foreach ($this->shipment->getEvent() as $event) {
+            if (!$event->getDate() instanceof DateTime) {
+                continue;
+            }
+
+            if ($last_event === null || $event->getDate() > $last_event->getDate()) {
+                $last_event = $event;
+            }
         }
 
-        $event = reset($events);
-
-        return $event->getDate() instanceof DateTime ? $event : null;
+        return $last_event;
     }
 
     /**
@@ -203,6 +235,10 @@ class LaPosteSuiviApiResponse
      */
     public function getPlannedDeliveryDate()
     {
+        if (!$this->shipment instanceof LaPosteSuiviApiShipment) {
+            return false;
+        }
+
         foreach ($this->shipment->getTimeline() as $timeline) {
             if ($timeline->getId() == 5 && $timeline->getDate() instanceof DateTime) {
                 return $timeline->getDate();

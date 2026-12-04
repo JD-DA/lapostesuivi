@@ -178,7 +178,10 @@ class LaPosteSuiviWebService extends ObjectModel
                 );
 
                 curl_multi_remove_handle($curl, $ch);
-                curl_close($ch);
+                // No effect since PHP 8.0 and deprecated in PHP 8.5.
+                if (PHP_VERSION_ID < 80000) {
+                    curl_close($ch);
+                }
             }
 
             curl_multi_close($curl);
@@ -187,34 +190,11 @@ class LaPosteSuiviWebService extends ObjectModel
         $responses = array();
 
         foreach ($results as $id => $result) {
-            $response = new LaPosteSuiviApiResponse();
-            $data = json_decode((string)$result['body'], true);
-
-            if (!is_array($data)) {
-                $response->setReturnCode($result['http_code'] ?: 0);
-                $response->setReturnMessage(
-                    $result['error'] ?: 'Invalid response from the API (HTTP '.$result['http_code'].').'
-                );
-                $responses[$id] = $response;
-                continue;
-            }
-
-            foreach ($data as $parameter => $value) {
-                $setter = 'set'.ucfirst($parameter);
-                if (method_exists($response, $setter)) {
-                    $response->{$setter}($value);
-                }
-            }
-
-            if (!$response->getReturnCode()) {
-                $response->setReturnCode($result['http_code']);
-            }
-
-            if (!$response->getIdShip() && $response->getShipment()) {
-                $response->setIdShip($response->getShipment()->getIdShip());
-            }
-
-            $responses[$id] = $response;
+            $responses[$id] = LaPosteSuiviApiResponse::fromHttp(
+                $result['body'],
+                $result['http_code'],
+                $result['error']
+            );
         }
 
         return $responses;

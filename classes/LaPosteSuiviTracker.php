@@ -83,7 +83,35 @@ class LaPosteSuiviTracker
             return false;
         }
 
+        $this->processResponses($orders, $responses, $id_order_state_shipped, $id_order_state_delivered, $id_employee);
+
+        $this->log('');
+        $this->log('Tracking ended on: '.date('c'));
+
+        return true;
+    }
+
+    /**
+     * Update the orders from the API responses.
+     *
+     * @param array $orders id_order => tracking number
+     * @param LaPosteSuiviApiResponse[] $responses id_order => response
+     * @param int $id_order_state_shipped
+     * @param int $id_order_state_delivered
+     * @param int $id_employee
+     */
+    public function processResponses(
+        array $orders,
+        array $responses,
+        $id_order_state_shipped,
+        $id_order_state_delivered,
+        $id_employee
+    ) {
         foreach ($responses as $id_order => $response) {
+            if (!isset($orders[$id_order])) {
+                continue;
+            }
+
             $this->log('');
             $this->log('> Order #'.(int)$id_order.' - tracking number '.$orders[$id_order]);
 
@@ -103,11 +131,6 @@ class LaPosteSuiviTracker
                 $this->log('  ERROR: '.$error->getMessage());
             }
         }
-
-        $this->log('');
-        $this->log('Tracking ended on: '.date('c'));
-
-        return true;
     }
 
     /**
@@ -167,6 +190,12 @@ class LaPosteSuiviTracker
             $this->log('  Order state unchanged.');
 
             return;
+        }
+
+        // Generating the invoice of the new state needs a currency. A front controller has one, a script may not.
+        $context = Context::getContext();
+        if (!isset($context->currency) || !Validate::isLoadedObject($context->currency)) {
+            $context->currency = new Currency((int)$order->id_currency);
         }
 
         $email_sent = $order->setCurrentState($new_state, $id_employee);

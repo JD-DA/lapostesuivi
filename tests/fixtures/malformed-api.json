@@ -1,0 +1,17 @@
+{
+    "returnCode": "200",
+    "0": "numeric key",
+    "set-me": "key that is not a valid PHP name",
+    "shipment": {
+        "idShip": "6A12345678902",
+        "isFinal": "false",
+        "entryDate": "not a date",
+        "timeline": "should be a list",
+        "event": [
+            {"code": "ET1", "label": "Date invalide", "date": "32/13/2026"},
+            {"code": "ET2", "label": "En cours d'acheminement", "date": "2026-11-27T09:00:00+01:00"},
+            null
+        ],
+        "contextData": "should be an object"
+    }
+}

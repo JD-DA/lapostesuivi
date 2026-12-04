@@ -1,0 +1,33 @@
+{
+    "lang": "fr_FR",
+    "scope": "open",
+    "returnCode": 200,
+    "apiVersion": "2.3",
+    "warnings": ["A key the module does not know about"],
+    "shipment": {
+        "idShip": "6A12345678901",
+        "holder": 4,
+        "product": "colissimo",
+        "isFinal": true,
+        "carbonFootprint": {"value": 0.4, "unit": "kg"},
+        "deliveryDate": "2026-11-28T11:42:00+01:00",
+        "entryDate": "2026-11-26T08:00:00+01:00",
+        "timeline": [
+            {"shortLabel": "Déposé", "id": 1, "status": true, "type": 1, "icon": "box"},
+            {"shortLabel": "Livré", "id": 5, "date": "2026-11-28T11:42:00+01:00", "status": true, "type": 1},
+            "a row that is not an object"
+        ],
+        "event": [
+            {"code": "PC1", "label": "Pris en charge", "date": "2026-11-26T08:00:00+01:00", "site": {"name": "PIC"}},
+            {"code": "DI1", "label": "Votre colis est livré.", "date": "2026-11-28T11:42:00+01:00", "geo": [48.85, 2.35]},
+            {"code": "XX9", "label": "Sans date"}
+        ],
+        "contextData": {
+            "deliveryChoice": {"deliveryChoice": 0},
+            "arrivalCountry": "FR",
+            "removalPoint": {"name": "Bureau de poste", "type": "BPR"},
+            "newContextKey": true
+        },
+        "url": "https://www.laposte.fr/outils/suivre-vos-envois?code=6A12345678901"
+    }
+}

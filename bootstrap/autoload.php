@@ -29,6 +29,7 @@ if (!function_exists('laPosteSuiviAutoLoader')) {
             'LaPosteSuiviHooksHandler' => 'classes/handlers/LaPosteSuiviHooksHandler.php',
             'LaPosteSuiviConfigurationHandler' => 'classes/handlers/LaPosteSuiviConfigurationHandler.php',
             'LaPosteSuiviApiContextData' => 'classes/api/v2/LaPosteSuiviApiContextData.php',
+            'LaPosteSuiviApiHydrator' => 'classes/api/v2/LaPosteSuiviApiHydrator.php',
             'LaPosteSuiviApiEvent' => 'classes/api/v2/LaPosteSuiviApiEvent.php',
             'LaPosteSuiviApiRequest' => 'classes/api/v2/LaPosteSuiviApiRequest.php',
             'LaPosteSuiviApiResponse' => 'classes/api/v2/LaPosteSuiviApiResponse.php',

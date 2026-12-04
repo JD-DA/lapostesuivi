@@ -68,16 +68,11 @@ class LaPosteSuiviApiEvent
     }
 
     /**
-     * @param string $date
-     * @throws Exception
+     * @param string|DateTime|null $date Invalid dates are stored as null
      */
     public function setDate($date)
     {
-        if (is_string($date) && strlen($date)) {
-            $date = new DateTime($date);
-        }
-
-        $this->date = $date;
+        $this->date = LaPosteSuiviApiHydrator::toDateTime($date);
     }
 
     /**
