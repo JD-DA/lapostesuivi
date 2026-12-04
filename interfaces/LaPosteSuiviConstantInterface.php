@@ -17,4 +17,7 @@ interface LaPosteSuiviConstantInterface
     const ADD = 'a';
     const REMOVE = 'd';
     const UPDATE = 'u';
+
+    /** Repository of this version of the module: source code, releases and bug reports. */
+    const REPOSITORY_URL = 'https://github.com/JD-DA/lapostesuivi';
 }

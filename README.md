@@ -39,7 +39,13 @@ Le module est fourni “tel quel”, sans garantie d’aucune sorte (voir LICENC
 Le module étant relativement simple, en cas de support technique, votre webmaster et/ou agence web devraient avoir les connaissances techniques nécessaires à la correction et/ou adaptation du module à votre boutique.
 
 En cas de bug avéré, vous pouvez nous soumettre un rapport de bug sur GitHub en suivant la procédure décrite dans l’entête de la configuration du module :
-[https://github.com/Common-Services/lapostesuivi/issues](https://github.com/Common-Services/lapostesuivi/issues)
+[https://github.com/JD-DA/lapostesuivi/issues](https://github.com/JD-DA/lapostesuivi/issues)
+
+## Origine et licence
+
+Ce module est basé sur le module La Poste Suivi d'Alexandre Debusschere (debuss-a), Copyright (c) 2018 Common-Services, publié sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Le module original n'étant plus maintenu, il a été modifié à partir de la version 2.2.0 (voir l'historique ci-dessous) et est distribué sous la même licence (voir [LICENSE.md](LICENSE.md)).
+
+Cette version est maintenue indépendamment sur [https://github.com/JD-DA/lapostesuivi](https://github.com/JD-DA/lapostesuivi) et n'est pas affiliée à Common-Services. Pour toute question ou rapport de bug, utilisez ce dépôt et non Common-Services.
 
 ## Compatibilité
 

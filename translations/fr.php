@@ -20,9 +20,9 @@ $_MODULE['<{lapostesuivi}prestashop>configure_e251036c30bb77cde6ac27fb528afcb7']
 $_MODULE['<{lapostesuivi}prestashop>configure_dfc94e8224bbd24aa039a3c79fbb9d4e'] = 'Vous pouvez lire la documentation PDF et le README pour configurer le module';
 $_MODULE['<{lapostesuivi}prestashop>configure_90903e4ad3bc819a322b85b5c75c49f9'] = 'Rapport de bug sur GitHub uniquement';
 $_MODULE['<{lapostesuivi}prestashop>configure_d1bb0035ba97c16b2db62c4ee819e392'] = 'Pour tout rapport de bug, veuillez suivre le processus suivant';
-$_MODULE['<{lapostesuivi}prestashop>configure_4d7636e6848603632d761d8dc556f743'] = 'Ce module gratuit est fourni par';
-$_MODULE['<{lapostesuivi}prestashop>configure_35d2a045014da48b2a342f084f3713c7'] = 'sous licence';
-$_MODULE['<{lapostesuivi}prestashop>configure_46f5a6aafb0c9281896bc83e12799510'] = 'Vous allez adorer nos autres modules';
+$_MODULE['<{lapostesuivi}prestashop>configure_3ed6e0e68e4587b82f1cc5c81c44010c'] = 'Ce module est gratuit et libre, sous licence';
+$_MODULE['<{lapostesuivi}prestashop>configure_cbbd0cb9c9818fa4daf2c8db10207265'] = 'Code source et versions';
+$_MODULE['<{lapostesuivi}prestashop>configure_3bb049adeb2610f9628146f561443dc1'] = 'Basé sur le module original d\'Alexandre Debusschere (debuss-a), Copyright (c) 2018 Common-Services. Cette version est maintenue indépendamment et n\'est pas affiliée à Common-Services.';
 $_MODULE['<{lapostesuivi}prestashop>configure_5cb42a978491eb5121a5123bcc636a20'] = 'L\'extension cURL doit être activée sur votre serveur, pour le moment le module ne fonctionnera pas.';
 $_MODULE['<{lapostesuivi}prestashop>configure_c75f7811d70d17dbcd88e9d03752cbed'] = 'Authentification';
 $_MODULE['<{lapostesuivi}prestashop>configure_1d6af794b2599c1407a83029a09d1ecf'] = 'Transporteurs';
