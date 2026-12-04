@@ -181,7 +181,13 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         $this->context->smarty->assign(array(
             'ps_version' => _PS_VERSION_,
             'module_dir' => $this->_path,
-            'module_version' => $this->version
+            'module_version' => $this->version,
+            'lps_repository_url' => LaPosteSuiviConstantInterface::REPOSITORY_URL,
+            'lps_documentation' => LaPosteSuiviTools::getDocumentationLinks(
+                $this->local_path,
+                $this->_path,
+                $this->context->language->iso_code
+            ),
         ));
 
         $this->context->controller->addCSS($this->_path.'/views/css/back.css');

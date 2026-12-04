@@ -69,3 +69,20 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
       - run: tests/ci/run-integration.sh ${{ matrix.prestashop }}
+
+  documentation:
+    name: Documentation (LaTeX)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LaTeX
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends latexmk texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-lang-french texlive-lang-german texlive-lang-spanish lmodern
+      - name: Build the documentation and the module zip
+        run: .github/scripts/build-release.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lapostesuivi
+          path: dist/

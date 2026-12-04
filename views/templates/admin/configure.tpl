@@ -13,32 +13,33 @@
 		</p>
 		<ul>
 			<li>
-				<a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/readme_fr.pdf" target="_blank">DOCUMENTATION</a>
-				/ <a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/readme_fr.html" target="_blank">README</a>
+				{foreach from=$lps_documentation key=lps_iso item=lps_link name=lps_documentation}
+					{if $smarty.foreach.lps_documentation.first}
+						<a href="{$lps_link|escape:'htmlall':'UTF-8'}" target="_blank">DOCUMENTATION ({$lps_iso|upper|escape:'htmlall':'UTF-8'})</a>
+					{else}
+						&middot; <a href="{$lps_link|escape:'htmlall':'UTF-8'}" target="_blank">{$lps_iso|upper|escape:'htmlall':'UTF-8'}</a>
+					{/if}
+				{/foreach}
 				/ <a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/license.html" target="_blank">LICENSE</a>
 			</li>
 		</ul>
 		<br>
 
 		<p>
-			&raquo; {l s='Bug report on GitHub only' mod='lapostesuivi'} : <a href="https://github.com/Common-Services/lapostesuivi/issues" target="_blank">https://github.com/Common-Services/lapostesuivi/issues</a><br>
+			&raquo; {l s='Bug report on GitHub only' mod='lapostesuivi'} : <a href="{$lps_repository_url|escape:'htmlall':'UTF-8'}/issues" target="_blank">{$lps_repository_url|escape:'htmlall':'UTF-8'}/issues</a><br>
 			&nbsp;&nbsp;&nbsp;{l s='For any bug report, please follow the following process' mod='lapostesuivi'} : <a href="{$module_dir|escape:'htmlall':'UTF-8'}documentation/contributing.html" target="_blank">CONTRIBUTING</a>
 		</p>
 		<br>
 
 		<p>
-			&raquo; {l s='This is a free module powered by' mod='lapostesuivi'} <a href="https://blog.common-services.com" target="_blank">Common-Services</a>
-			{l s='under the licence' mod='lapostesuivi'} <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.<br>
-			&nbsp;&nbsp;&nbsp;{l s='You will appreciate our other modules' mod='lapostesuivi'} : <a href="http://addons.prestashop.com/fr/58_common-services" target="_blank">http://addons.prestashop.com/fr/58_common-services</a>
+			&raquo; {l s='This is a free and open source module, under the licence' mod='lapostesuivi'} <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a>.
+			{l s='Source code and releases' mod='lapostesuivi'} : <a href="{$lps_repository_url|escape:'htmlall':'UTF-8'}" target="_blank">{$lps_repository_url|escape:'htmlall':'UTF-8'}</a><br>
+			&nbsp;&nbsp;&nbsp;{l s='Based on the original module by Alexandre Debusschere (debuss-a), Copyright (c) 2018 Common-Services. This version is maintained independently and is not affiliated with Common-Services.' mod='lapostesuivi'}
 		</p>
 	</div>
 
 	<div class="col-lg-3 visible-lg">
 		<img src="{$module_dir|escape:'htmlall':'UTF-8'}logo.png" class="img-responsive pull-right " width="110px">
-		<div class="clearfix">&nbsp;</div><br>
-		<a href="http://addons.prestashop.com/fr/58_common-services" target="_blank">
-			<img src="{$module_dir|escape:'htmlall':'UTF-8'}views/img/common-services-banner.png" class="img-responsive pull-right " width="250px">
-		</a>
 	</div>
 
 	<div class="clearfix"></div>

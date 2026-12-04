@@ -2,3 +2,7 @@
 /tests/vendor/
 /composer.lock
 /.phpunit.result.cache
+# Generated documentation (documentation/src/build.sh), attached to the releases
+/documentation/lapostesuivi-*.pdf
+/documentation/src/build/
+/dist/

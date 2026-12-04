@@ -1,0 +1,165 @@
+\documentclass[11pt]{article}
+\usepackage[english]{babel}
+\input{preamble}
+\newcommand{\img}[1]{en/#1}
+
+\begin{document}
+
+\lpstitlepage{La Poste Suivi}{PrestaShop module to track La Poste, Colissimo and Chronopost parcels}{Version}{Date}{License}
+
+\tableofcontents
+\newpage
+
+\section{Overview}
+
+La Poste Suivi tracks the parcels of your orders with the official La Poste Suivi (tracking) API and updates the order states automatically. One module tracks La Poste, Colissimo and Chronopost shipments.
+
+\begin{itemize}
+  \item Automatic update of the tracking and of the order states by a scheduled task (every 4~hours).
+  \item Orders move automatically to ``Shipped'' then ``Delivered'', with the usual email to the customer.
+  \item Delivery incidents (parcel returned, not deliverable, held in customs) are detected and get their own order state.
+  \item \ui{La Poste Suivi} tab on the order page and \ui{Tracking number} column in the order list.
+  \item \ui{Orders > La Poste Suivi} page that sums up all the current trackings.
+  \item Tracking shown to the customer in the order details, with a link to the La Poste website.
+\end{itemize}
+
+\section{Requirements}
+
+\begin{itemize}
+  \item PrestaShop 1.7.7 to 9 (tested on PrestaShop 8.2 and 9.2). For PrestaShop 1.6 or 1.7.0 to 1.7.6, use version 2.1.0 of the module.
+  \item PHP 7.2 or newer, with the cURL extension.
+  \item A free La Poste Suivi API key (X-Okapi-Key): create an account on \url{https://developer.laposte.fr/products/suivi/latest} and subscribe to the Suivi offer.
+  \item La Poste, Colissimo or Chronopost carriers whose orders get a tracking number.
+\end{itemize}
+
+\section{Installation and upgrade}
+
+\begin{enumerate}
+  \item Download the \texttt{lapostesuivi-vX.Y.Z.zip} file of the latest release from \url{\lpsrepository/releases}.
+  \item In the back office, open \ui{Modules > Module Manager} and click \ui{Upload a module}.
+  \item Drop the zip file. PrestaShop installs the module and offers to configure it.
+\end{enumerate}
+
+To upgrade the module, upload the zip of the new version the same way: PrestaShop keeps the configuration and runs the upgrade scripts.
+
+\begin{warning}{Upgrading from version 2.1.0}
+The address of the scheduled task changed in 2.2.0. The upgrade fixes the task of the ``Cron tasks manager'' module automatically. If your server calls the old address, replace it with the one shown in the \ui{Settings} tab (see section~\ref{sec:cron}).
+\end{warning}
+
+\section{Configuration}
+
+Open the configuration from \ui{Modules > Module Manager}, \ui{Configure} button of the module. The header links to this documentation in four languages (the one of your back office first), to bug reports and to the license. The configuration has four tabs.
+
+\screenshot{\img{config-header.png}}{Header of the module configuration}
+
+\subsection{Authentication}
+
+\begin{description}
+  \item[X-Okapi-Key] the key of your project on the La Poste Developer website. It authenticates every call to the Suivi API.
+  \item[Debug mode] shows traces and detailed errors. Keep it disabled in production.
+\end{description}
+
+\screenshot{\img{config-authentication.png}}{Authentication tab}
+
+\subsection{Carriers}
+
+Select the carriers whose parcels are tracked by La Poste. Only the orders placed with these carriers are tracked. Click a carrier then \ui{Add}, or \ui{Remove} to take it out.
+
+\screenshot{\img{config-carriers.png}}{Carriers tab}
+
+\subsection{Status}
+\label{sec:states}
+
+\begin{description}
+  \item[Shipped order state] state set when La Poste has taken the parcel over (usually ``Shipped''). It is set only once per order.
+  \item[Delivered order state] state set when the parcel is delivered to the recipient (usually ``Delivered''). A delivered order is no longer tracked and its state no longer changes.
+  \item[Delivery incident order state] state set when La Poste ends the tracking without delivering the recipient. By default, the ``Delivery incident'' state created by the module, which sends no email to the customer. Choose ``Do not change the order state'' to keep the current state.
+  \item[Order State that should not be tracked] orders in these states are not tracked, for instance ``Canceled'' or ``Refunded''.
+\end{description}
+
+\screenshot{\img{config-status.png}}{Status tab}
+
+\subsection{Settings}
+\label{sec:cron}
+
+\begin{description}
+  \item[Track orders until] maximum age of the tracked orders, 2~weeks by default. Increase it if your orders are shipped long after they are placed.
+  \item[Cron task employee] employee saved in the order history when the state changes.
+  \item[Cron task] address to call every 4~hours, from your server or an online cron service. When the PrestaShop ``Cron tasks manager'' module is installed, a button adds the task to it with one click.
+\end{description}
+
+The address looks like \texttt{https://your-shop.com/module/lapostesuivi/cron?token=XXXX}. The token belongs to your shop: do not share it.
+
+\screenshot{\img{config-settings.png}}{Settings tab}
+
+\section{How tracking works}
+
+Each time it runs, the scheduled task:
+\begin{enumerate}
+  \item selects the orders placed with a tracked carrier, that have a tracking number, that are newer than the chosen limit and that are neither delivered nor in an excluded state;
+  \item calls the La Poste Suivi API for all these parcels;
+  \item saves the last event of each parcel and changes the order state when needed.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.42\linewidth}X}
+  \toprule
+  \textbf{La Poste event} & \textbf{Effect on the order} \\
+  \midrule
+  Parcel taken over, in transit & ``Shipped'' state, only once \\
+  Delivered to the recipient (DI0, DI1) & ``Delivered'' state, end of tracking \\
+  Returned to the sender (RE1), not deliverable (ND1), held in customs (DO3), delivered to the sender (DI2), tracking ended without delivery & ``Delivery incident'' state, the order is still tracked \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+An order in incident does not go back to ``Shipped'': only a delivery to the recipient moves it to ``Delivered''.
+
+\section{Tracking in the back office}
+
+\subsection{Order page}
+
+The \ui{La Poste Suivi} tab of the order page shows the tracking number, the date and label of the last event, and a button to the La Poste tracking page.
+
+\screenshot{\img{order-tab.png}}{La Poste Suivi tab of the order page}
+
+\subsection{Order list}
+
+The \ui{Tracking number} column of \ui{Orders > Orders} shows the tracking number of each order.
+
+\screenshot{\img{orders-list.png}}{Tracking number column of the order list}
+
+\subsection{Orders > La Poste Suivi}
+
+This page lists the orders tracked by the module with the last event of each parcel. It shows the result of the last run of the scheduled task: run the task to update it.
+
+\screenshot{\img{admin-tab.png}}{Orders > La Poste Suivi page}
+
+\section{Tracking for the customer}
+
+In \ui{My account > Order history}, the details of a tracked order show the tracking number, the last event and a \ui{Track} button to the La Poste website.
+
+\screenshot{\img{front-order.png}}{Tracking in the order details, customer side}
+
+\section{Troubleshooting}
+
+\begin{description}
+  \item[No order is tracked] check the selected carriers, that the order has a tracking number, that it is newer than the limit and that its state is not excluded.
+  \item[The scheduled task answers 403] the token of the address is wrong. Copy the address again from the \ui{Settings} tab.
+  \item[API authentication error] check the X-Okapi-Key and your subscription to the Suivi offer on the La Poste Developer website.
+  \item[The module does not work] check that the PHP cURL extension is enabled. Enable the debug mode on a test shop to see the errors.
+\end{description}
+
+\section{Support and contributing}
+
+This free module is provided ``as is'', without warranty or technical support. Your webmaster or web agency can adapt it to your shop.
+
+To report a bug, open an issue on \url{\lpsrepository/issues} with your PrestaShop, PHP and module versions. Never publish your API key. Contributions are welcome as pull requests on the same repository.
+
+\section{License and origin}
+
+The module is distributed under the Creative Commons Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0): \url{https://creativecommons.org/licenses/by-sa/4.0/}.
+
+It is based on the La Poste Suivi module by Alexandre Debusschere (debuss-a), Copyright \copyright{} 2018 Common-Services, modified since version 2.2.0. This version is maintained independently on \url{\lpsrepository} and is not affiliated with Common-Services.
+
+\end{document}

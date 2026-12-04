@@ -22,7 +22,7 @@
     </p>
 {else}
     <p class="help-block">
-        {l s='Please select carriers that can be tracked by La Poste.' mod='lapostesuivi'}<br>
-        {l s='Only orders made with these selected carriers will be tracked.' mod='lapostesuivi'}
+        {l s='Call this link every 4 hours from your server or an online cron service.' mod='lapostesuivi'}<br>
+        {l s='Or install the PrestaShop Cronjobs module to set up the cron task with one click.' mod='lapostesuivi'}
     </p>
 {/if}

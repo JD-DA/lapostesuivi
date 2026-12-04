@@ -1,45 +1,227 @@
 <!DOCTYPE html>
-<html>
-
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Welcome file</title>
-        <link rel="stylesheet" href="https://stackedit.io/style.css" />
-    </head>
-
-    <body class="stackedit">
-        <div class="stackedit__html"><h2 id="contributing-to-la-poste-suivi">Contributing to La Poste Suivi</h2>
-            <p>La Poste Suivi is an open-source module. Everyone is welcome and even encouraged to contribute with their own improvements.</p>
-            <p>To contribute to the project, you should ideally be familiar with Git, the source code management system that PrestaShop uses, with the official repository being hosted on Github:</p>
-            <ul>
-                <li>You can learn more about Git here: <a href="http://try.github.io/">http://try.github.io/</a> (there are many tutorials available on the Web).</li>
-                <li>You can get help on Github here: <a href="https://help.github.com/">https://help.github.com/</a>.</li>
-                <li>Windows users can get a nice interface for Git by installing TortoiseGit: <a href="https://tortoisegit.org/">https://tortoisegit.org/</a></li>
-            </ul>
-            <p>Contributors should follow the following process:</p>
-            <ol>
-                <li>Create your Github account, if you do not have one already.</li>
-                <li>Fork the La Poste Suivi project to your Github account.</li>
-                <li>Clone your fork to your local machine.</li>
-                <li>Create a branch in your local clone for your changes.</li>
-                <li>Change the files in your branch. Be sure to follow <a href="http://doc.prestashop.com/display/PS16/Coding+Standards">the coding standards</a>.</li>
-                <li>Push your changed branch to your fork in your Github account.</li>
-                <li>Create a pull request for your changes on the PrestaShop project. Be sure to follow <a href="http://doc.prestashop.com/display/PS16/How+to+write+a+commit+message">the commit message norm</a> in your pull request. If you need help to make a pull request, read the <a href="https://help.github.com/articles/using-pull-requests">Github help page about creating pull requests</a>.</li>
-                <li>Wait for one of the core developers either to include your change in the codebase, or to comment on possible improvements you should make to your code.</li>
-            </ol>
-            <p>That’s it: you have contributed to this open source project! Congratulations!</p>
-            <p>The PrestaShop documentation features a thorough explanation of the <a href="http://doc.prestashop.com/display/PS16/Contributing+code+to+PrestaShop">complete process to your first pull request</a>.</p>
-            <p>If you don’t feel comfortable forking the project or using Git, you can also either:</p>
-            <ul>
-                <li>Edit a file directly within Github: browse to the target file, click the “Edit” button, make your changes in the editor then click on “Propose File Change”. Github will automatically create a new fork and branch on your own Github account, then suggest to create a pull request to PrestaShop. Once the pull request is submitted, you just have to wait for a core developer to answer you.</li>
-            </ul>
-            <p>Thank you for your help !</p>
-            <h3 id="about-licenses">About licenses</h3>
-            <ul>
-                <li>All core files you commit in your pull request must respect/use the <a href="https://opensource.org/licenses/MIT">MIT License</a>.</li>
-            </ul>
-        </div>
-    </body>
-
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Contributing to La Poste Suivi</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="contributing-to-la-poste-suivi">Contributing to La Poste
+Suivi</h1>
+<p>La Poste Suivi is an open-source module. Everyone is welcome and even
+encouraged to contribute with their own improvements.</p>
+<p>The official repository is hosted on GitHub: <a
+href="https://github.com/JD-DA/lapostesuivi">https://github.com/JD-DA/lapostesuivi</a></p>
+<ul>
+<li>You can learn more about Git here: <a
+href="https://git-scm.com/learn">https://git-scm.com/learn</a></li>
+<li>You can get help on GitHub here: <a
+href="https://docs.github.com/">https://docs.github.com/</a></li>
+</ul>
+<h2 id="reporting-a-bug">Reporting a bug</h2>
+<p>Open an issue on <a
+href="https://github.com/JD-DA/lapostesuivi/issues">https://github.com/JD-DA/lapostesuivi/issues</a>
+with:</p>
+<ol type="1">
+<li>your PrestaShop, PHP and module versions;</li>
+<li>what you did, what you expected and what happened;</li>
+<li>the error messages, if any (enable the module debug mode, and the
+PrestaShop debug mode on a test shop).</li>
+</ol>
+<p>Never paste your La Poste API key (X-Okapi-Key) in an issue.</p>
+<h2 id="contributing-code">Contributing code</h2>
+<ol type="1">
+<li>Create your GitHub account, if you do not have one already.</li>
+<li>Fork the La Poste Suivi repository to your GitHub account.</li>
+<li>Clone your fork to your local machine.</li>
+<li>Create a branch in your local clone for your changes.</li>
+<li>Change the files in your branch. Be sure to follow <a
+href="https://devdocs.prestashop-project.org/9/development/coding-standards/">the
+PrestaShop coding standards</a>.</li>
+<li>Run the tests (see <a
+href="tests/README.md">tests/README.md</a>).</li>
+<li>Push your changed branch to your fork in your GitHub account.</li>
+<li>Create a pull request for your changes on <a
+href="https://github.com/JD-DA/lapostesuivi">https://github.com/JD-DA/lapostesuivi</a>.
+If you need help to make a pull request, read the <a
+href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request">GitHub
+help page about creating pull requests</a>.</li>
+<li>Wait for a maintainer either to include your change in the codebase,
+or to comment on possible improvements you should make to your
+code.</li>
+</ol>
+<p>That's it: you have contributed to this open source project!
+Congratulations!</p>
+<p>If you don't feel comfortable forking the project or using Git, you
+can also edit a file directly within GitHub: browse to the target file,
+click the "Edit" button, make your changes then click on "Propose
+changes". GitHub will create a fork and a branch on your own account,
+then suggest to create a pull request.</p>
+<p>Thank you for your help!</p>
+<h3 id="about-licenses">About licenses</h3>
+<p>The module is distributed under the <a
+href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons
+Attribution-ShareAlike 4.0 International license</a> (see LICENSE.md).
+By submitting a pull request, you agree that your contribution is
+distributed under the same license.</p>
+</body>
 </html>

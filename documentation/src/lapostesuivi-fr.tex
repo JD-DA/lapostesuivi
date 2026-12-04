@@ -1,0 +1,165 @@
+\documentclass[11pt]{article}
+\usepackage[french]{babel}
+\input{preamble}
+\newcommand{\img}[1]{fr/#1}
+
+\begin{document}
+
+\lpstitlepage{La Poste Suivi}{Module PrestaShop de suivi des colis La Poste, Colissimo et Chronopost}{Version}{Date}{Licence}
+
+\tableofcontents
+\newpage
+
+\section{Présentation}
+
+La Poste Suivi suit les colis de vos commandes grâce à l'API officielle Suivi de La Poste et met à jour l'état des commandes automatiquement. Un seul module suit les envois La Poste, Colissimo et Chronopost.
+
+\begin{itemize}
+  \item Mise à jour automatique du suivi et de l'état des commandes par une tâche planifiée (toutes les 4~heures).
+  \item Passage automatique des commandes en \og Expédié \fg{} puis en \og Livré \fg{}, avec l'e-mail habituel au client.
+  \item Détection des incidents de livraison (colis retourné, non distribuable, retenu en douane) avec un état de commande dédié.
+  \item Onglet \ui{La Poste Suivi} sur la fiche commande et colonne \ui{Numéro de suivi} dans la liste des commandes.
+  \item Page \ui{Commandes > La Poste Suivi} qui résume tous les suivis en cours.
+  \item Suivi affiché au client dans le détail de sa commande, avec un lien vers le site de La Poste.
+\end{itemize}
+
+\section{Prérequis}
+
+\begin{itemize}
+  \item PrestaShop 1.7.7 à 9 (testé sur PrestaShop 8.2 et 9.2). Pour PrestaShop 1.6 ou 1.7.0 à 1.7.6, utilisez la version 2.1.0 du module.
+  \item PHP 7.2 ou plus récent, avec l'extension cURL.
+  \item Une clé d'API Suivi de La Poste (X-Okapi-Key), gratuite : créez un compte sur \url{https://developer.laposte.fr/products/suivi/latest} puis abonnez-vous à l'offre Suivi.
+  \item Des transporteurs La Poste, Colissimo ou Chronopost dont les commandes reçoivent un numéro de suivi.
+\end{itemize}
+
+\section{Installation et mise à jour}
+
+\begin{enumerate}
+  \item Téléchargez le fichier \texttt{lapostesuivi-vX.Y.Z.zip} de la dernière version sur \url{\lpsrepository/releases}.
+  \item Dans le back-office, ouvrez \ui{Modules > Gestionnaire de modules} et cliquez sur \ui{Installer un module}.
+  \item Déposez le fichier zip. PrestaShop installe le module et propose de le configurer.
+\end{enumerate}
+
+Pour mettre à jour le module, déposez le zip de la nouvelle version de la même façon : PrestaShop conserve la configuration et exécute les scripts de mise à jour.
+
+\begin{warning}{Mise à jour depuis la version 2.1.0}
+L'adresse de la tâche planifiée a changé en 2.2.0. La mise à jour corrige automatiquement la tâche du module \og Éditeur de tâches cron \fg{}. Si vous appelez l'ancienne adresse depuis votre serveur, remplacez-la par celle affichée dans l'onglet \ui{Paramètres} (voir section~\ref{sec:cron}).
+\end{warning}
+
+\section{Configuration}
+
+Ouvrez la configuration depuis \ui{Modules > Gestionnaire de modules}, bouton \ui{Configurer} du module. L'en-tête donne accès à cette documentation dans les quatre langues (celle de votre back-office en premier), au rapport de bug et à la licence. La configuration est répartie en quatre onglets.
+
+\screenshot{\img{config-header.png}}{En-tête de la configuration du module}
+
+\subsection{Authentification}
+
+\begin{description}
+  \item[X-Okapi-Key] la clé de votre projet sur le site La Poste Developer. Elle authentifie chaque appel à l'API Suivi.
+  \item[Mode debug] affiche les traces et les erreurs détaillées. Laissez-le désactivé en production.
+\end{description}
+
+\screenshot{\img{config-authentication.png}}{Onglet Authentification}
+
+\subsection{Transporteurs}
+
+Sélectionnez les transporteurs dont les colis sont suivis par La Poste. Seules les commandes passées avec ces transporteurs sont suivies. Cliquez sur un transporteur puis sur \ui{Ajouter}, ou sur \ui{Retirer} pour l'enlever.
+
+\screenshot{\img{config-carriers.png}}{Onglet Transporteurs}
+
+\subsection{Statuts}
+\label{sec:states}
+
+\begin{description}
+  \item[État de commande expédiée] état appliqué quand La Poste a pris le colis en charge (en général \og Expédié \fg{}). Il n'est appliqué qu'une fois par commande.
+  \item[État de commande livrée] état appliqué quand le colis est distribué au destinataire (en général \og Livré \fg{}). Une commande livrée n'est plus suivie et ne change plus d'état.
+  \item[État de commande en cas d'incident de livraison] état appliqué quand La Poste termine le suivi sans livrer le destinataire. Par défaut, l'état \og Incident de livraison \fg{} créé par le module, qui n'envoie pas d'e-mail au client. Choisissez \og Ne pas changer l'état de la commande \fg{} pour garder l'état actuel.
+  \item[États de commande à ne pas suivre] les commandes dans ces états ne sont pas suivies, par exemple \og Annulé \fg{} ou \og Remboursé \fg{}.
+\end{description}
+
+\screenshot{\img{config-status.png}}{Onglet Statuts}
+
+\subsection{Paramètres}
+\label{sec:cron}
+
+\begin{description}
+  \item[Suivre les commandes jusqu'à] âge maximal des commandes suivies, 2~semaines par défaut. Augmentez-le si vos commandes sont expédiées longtemps après leur création.
+  \item[Employé de la tâche planifiée] employé enregistré dans l'historique de la commande lors des changements d'état.
+  \item[Tâche planifiée] adresse à appeler toutes les 4~heures, depuis votre serveur ou un service de tâches planifiées en ligne. Si le module \og Éditeur de tâches cron \fg{} de PrestaShop est installé, un bouton y ajoute la tâche en un clic.
+\end{description}
+
+L'adresse a la forme \texttt{https://votre-boutique.fr/module/lapostesuivi/cron?token=XXXX}. Le jeton est propre à votre boutique : ne le partagez pas.
+
+\screenshot{\img{config-settings.png}}{Onglet Paramètres}
+
+\section{Fonctionnement du suivi}
+
+À chaque exécution, la tâche planifiée :
+\begin{enumerate}
+  \item sélectionne les commandes passées avec un transporteur suivi, qui ont un numéro de suivi, qui sont plus récentes que la limite choisie et qui ne sont ni livrées ni dans un état exclu ;
+  \item interroge l'API Suivi de La Poste pour tous ces colis ;
+  \item enregistre le dernier événement de chaque colis et change l'état de la commande si besoin.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.42\linewidth}X}
+  \toprule
+  \textbf{Événement La Poste} & \textbf{Effet sur la commande} \\
+  \midrule
+  Colis pris en charge, en cours d'acheminement & État \og expédiée \fg{}, une seule fois \\
+  Distribué au destinataire (DI0, DI1) & État \og livrée \fg{}, fin du suivi \\
+  Retourné à l'expéditeur (RE1), non distribuable (ND1), retenu en douane (DO3), distribué à l'expéditeur (DI2), suivi terminé sans livraison & État \og incident de livraison \fg{}, la commande reste suivie \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Une commande en incident ne repasse pas en \og expédiée \fg{} : seule une livraison au destinataire la fait passer en \og livrée \fg{}.
+
+\section{Suivi dans le back-office}
+
+\subsection{Fiche commande}
+
+L'onglet \ui{La Poste Suivi} de la fiche commande affiche le numéro de suivi, la date et le libellé du dernier événement, et un bouton vers la page de suivi de La Poste.
+
+\screenshot{\img{order-tab.png}}{Onglet La Poste Suivi de la fiche commande}
+
+\subsection{Liste des commandes}
+
+La colonne \ui{Numéro de suivi} de \ui{Commandes > Commandes} affiche le numéro de suivi de chaque commande.
+
+\screenshot{\img{orders-list.png}}{Colonne Numéro de suivi de la liste des commandes}
+
+\subsection{Commandes > La Poste Suivi}
+
+Cette page liste les commandes suivies par le module avec le dernier événement de chaque colis. Elle reflète la dernière exécution de la tâche planifiée : lancez la tâche pour la mettre à jour.
+
+\screenshot{\img{admin-tab.png}}{Page Commandes > La Poste Suivi}
+
+\section{Suivi pour le client}
+
+Dans \ui{Mon compte > Historique des commandes}, le détail d'une commande suivie affiche le numéro de suivi, le dernier événement et un bouton \ui{Suivre} vers le site de La Poste.
+
+\screenshot{\img{front-order.png}}{Suivi dans le détail de la commande, côté client}
+
+\section{Dépannage}
+
+\begin{description}
+  \item[Aucune commande n'est suivie] vérifiez les transporteurs sélectionnés, que la commande a un numéro de suivi, qu'elle est plus récente que la limite et que son état n'est pas exclu.
+  \item[La tâche planifiée répond 403] le jeton de l'adresse est faux. Copiez de nouveau l'adresse depuis l'onglet \ui{Paramètres}.
+  \item[Erreur d'authentification de l'API] vérifiez la X-Okapi-Key et votre abonnement à l'offre Suivi sur le site La Poste Developer.
+  \item[Le module ne fonctionne pas] vérifiez que l'extension PHP cURL est active. Activez le mode debug sur une boutique de test pour voir les erreurs.
+\end{description}
+
+\section{Support et contribution}
+
+Ce module gratuit est fourni \og tel quel \fg{}, sans garantie ni support technique. Votre webmaster ou votre agence web peut l'adapter à votre boutique.
+
+Pour signaler un bug, ouvrez une issue sur \url{\lpsrepository/issues} en indiquant vos versions de PrestaShop, de PHP et du module. Ne publiez jamais votre clé d'API. Les contributions sont les bienvenues par pull request sur le même dépôt.
+
+\section{Licence et origine}
+
+Le module est distribué sous licence Creative Commons Attribution -- Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0) : \url{https://creativecommons.org/licenses/by-sa/4.0/deed.fr}.
+
+Il est basé sur le module La Poste Suivi d'Alexandre Debusschere (debuss-a), Copyright \copyright{} 2018 Common-Services, modifié depuis la version 2.2.0. Cette version est maintenue indépendamment sur \url{\lpsrepository} et n'est pas affiliée à Common-Services.
+
+\end{document}

@@ -1,0 +1,170 @@
+\documentclass[11pt]{article}
+\usepackage[ngerman]{babel}
+\input{preamble}
+% The back office is shown in English: the module is translated into French and English only.
+\newcommand{\img}[1]{en/#1}
+
+\begin{document}
+
+\lpstitlepage{La Poste Suivi}{PrestaShop-Modul zur Sendungsverfolgung von La Poste, Colissimo und Chronopost}{Version}{Datum}{Lizenz}
+
+\tableofcontents
+\newpage
+
+\section{Überblick}
+
+La Poste Suivi verfolgt die Pakete Ihrer Bestellungen über die offizielle Suivi-API (Sendungsverfolgung) von La Poste und aktualisiert den Bestellstatus automatisch. Ein einziges Modul verfolgt Sendungen von La Poste, Colissimo und Chronopost.
+
+\begin{itemize}
+  \item Automatische Aktualisierung der Sendungsverfolgung und des Bestellstatus durch eine geplante Aufgabe (alle 4~Stunden).
+  \item Bestellungen wechseln automatisch zu \glqq Versandt\grqq{} und dann zu \glqq Zugestellt\grqq{}, mit der üblichen E-Mail an den Kunden.
+  \item Zustellprobleme (Paket zurückgesendet, nicht zustellbar, vom Zoll zurückgehalten) werden erkannt und erhalten einen eigenen Bestellstatus.
+  \item Reiter \ui{La Poste Suivi} auf der Bestellseite und Spalte \ui{Tracking number} in der Bestellliste.
+  \item Seite \ui{Bestellungen > La Poste Suivi}, die alle laufenden Sendungsverfolgungen zusammenfasst.
+  \item Die Sendungsverfolgung wird dem Kunden in den Bestelldetails angezeigt, mit einem Link zur Website von La Poste.
+\end{itemize}
+
+\begin{tip}{Sprache des Moduls}
+Das Modul ist ins Französische und Englische übersetzt. In einem deutschen Back Office erscheinen seine Texte auf Englisch: Diese Dokumentation zitiert sie so, wie sie angezeigt werden.
+\end{tip}
+
+\section{Voraussetzungen}
+
+\begin{itemize}
+  \item PrestaShop 1.7.7 bis 9 (getestet mit PrestaShop 8.2 und 9.2). Für PrestaShop 1.6 oder 1.7.0 bis 1.7.6 verwenden Sie Version 2.1.0 des Moduls.
+  \item PHP 7.2 oder neuer, mit der cURL-Erweiterung.
+  \item Ein kostenloser API-Schlüssel für die Suivi-API von La Poste (X-Okapi-Key): Legen Sie ein Konto auf \url{https://developer.laposte.fr/products/suivi/latest} an und abonnieren Sie das Angebot Suivi.
+  \item Versanddienste von La Poste, Colissimo oder Chronopost, deren Bestellungen eine Sendungsnummer erhalten.
+\end{itemize}
+
+\section{Installation und Aktualisierung}
+
+\begin{enumerate}
+  \item Laden Sie die Datei \texttt{lapostesuivi-vX.Y.Z.zip} der neuesten Version von \url{\lpsrepository/releases} herunter.
+  \item Öffnen Sie im Back Office \ui{Module > Modul-Manager} und klicken Sie auf \ui{Modul hochladen}.
+  \item Ziehen Sie die Zip-Datei hinein. PrestaShop installiert das Modul und bietet an, es zu konfigurieren.
+\end{enumerate}
+
+Um das Modul zu aktualisieren, laden Sie die Zip-Datei der neuen Version auf dieselbe Weise hoch: PrestaShop behält die Konfiguration bei und führt die Aktualisierungsskripte aus.
+
+\begin{warning}{Aktualisierung von Version 2.1.0}
+Die Adresse der geplanten Aufgabe hat sich in Version 2.2.0 geändert. Die Aktualisierung korrigiert die Aufgabe des Moduls \glqq Cron-Aufgaben-Manager\grqq{} automatisch. Wenn Ihr Server die alte Adresse aufruft, ersetzen Sie sie durch die im Reiter \ui{Settings} angezeigte Adresse (siehe Abschnitt~\ref{sec:cron}).
+\end{warning}
+
+\section{Konfiguration}
+
+Öffnen Sie die Konfiguration über \ui{Module > Modul-Manager}, Schaltfläche \ui{Konfigurieren} des Moduls. Der Kopfbereich verlinkt auf diese Dokumentation in vier Sprachen (die Sprache Ihres Back Office zuerst), auf Fehlermeldungen und auf die Lizenz. Die Konfiguration hat vier Reiter.
+
+\screenshot{\img{config-header.png}}{Kopfbereich der Modulkonfiguration}
+
+\subsection{Authentication (Authentifizierung)}
+
+\begin{description}
+  \item[X-Okapi-Key] der Schlüssel Ihres Projekts auf der Website La Poste Developer. Er authentifiziert jeden Aufruf der Suivi-API.
+  \item[Debug mode] zeigt Ablaufprotokolle und detaillierte Fehler an. Lassen Sie ihn im Produktivbetrieb deaktiviert.
+\end{description}
+
+\screenshot{\img{config-authentication.png}}{Reiter Authentication}
+
+\subsection{Carriers (Versanddienste)}
+
+Wählen Sie die Versanddienste, deren Pakete von La Poste verfolgt werden. Nur Bestellungen mit diesen Versanddiensten werden verfolgt. Klicken Sie auf einen Versanddienst und dann auf \ui{Add}, oder auf \ui{Remove}, um ihn zu entfernen.
+
+\screenshot{\img{config-carriers.png}}{Reiter Carriers}
+
+\subsection{Status}
+\label{sec:states}
+
+\begin{description}
+  \item[Shipped order state] Status, der gesetzt wird, wenn La Poste das Paket übernommen hat (meist \glqq Versandt\grqq{}). Er wird pro Bestellung nur einmal gesetzt.
+  \item[Delivered order state] Status, der gesetzt wird, wenn das Paket dem Empfänger zugestellt wurde (meist \glqq Zugestellt\grqq{}). Eine zugestellte Bestellung wird nicht mehr verfolgt und ihr Status ändert sich nicht mehr.
+  \item[Delivery incident order state] Status, der gesetzt wird, wenn La Poste die Sendungsverfolgung ohne Zustellung an den Empfänger beendet. Standardmäßig der vom Modul angelegte Status \glqq Delivery incident\grqq{}, der keine E-Mail an den Kunden sendet. Wählen Sie \glqq Do not change the order state\grqq{}, um den aktuellen Status beizubehalten.
+  \item[Order State that should not be tracked] Bestellungen in diesen Status werden nicht verfolgt, zum Beispiel \glqq Storniert\grqq{} oder \glqq Erstattet\grqq{}.
+\end{description}
+
+\screenshot{\img{config-status.png}}{Reiter Status}
+
+\subsection{Settings (Einstellungen)}
+\label{sec:cron}
+
+\begin{description}
+  \item[Track orders until] Höchstalter der verfolgten Bestellungen, standardmäßig 2~Wochen. Erhöhen Sie es, wenn Ihre Bestellungen lange nach ihrer Aufgabe versandt werden.
+  \item[Cron task employee] Mitarbeiter, der bei einer Statusänderung im Bestellverlauf eingetragen wird.
+  \item[Cron task] Adresse, die alle 4~Stunden aufgerufen werden muss, von Ihrem Server oder einem Online-Cron-Dienst. Ist das PrestaShop-Modul \glqq Cron-Aufgaben-Manager\grqq{} installiert, fügt eine Schaltfläche die Aufgabe mit einem Klick hinzu.
+\end{description}
+
+Die Adresse hat die Form \texttt{https://ihr-shop.de/module/lapostesuivi/cron?token=XXXX}. Das Token gehört zu Ihrem Shop: Geben Sie es nicht weiter.
+
+\screenshot{\img{config-settings.png}}{Reiter Settings}
+
+\section{Funktionsweise der Sendungsverfolgung}
+
+Bei jeder Ausführung führt die geplante Aufgabe Folgendes aus:
+\begin{enumerate}
+  \item Sie wählt die Bestellungen mit einem verfolgten Versanddienst, die eine Sendungsnummer haben, jünger als die gewählte Grenze sind und weder zugestellt noch in einem ausgeschlossenen Status sind.
+  \item Sie fragt die Suivi-API von La Poste für alle diese Pakete ab.
+  \item Sie speichert das letzte Ereignis jedes Pakets und ändert bei Bedarf den Bestellstatus.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.42\linewidth}X}
+  \toprule
+  \textbf{Ereignis von La Poste} & \textbf{Auswirkung auf die Bestellung} \\
+  \midrule
+  Paket übernommen, unterwegs & Status \glqq versandt\grqq{}, nur einmal \\
+  Dem Empfänger zugestellt (DI0, DI1) & Status \glqq zugestellt\grqq{}, Ende der Verfolgung \\
+  An den Absender zurückgesendet (RE1), nicht zustellbar (ND1), vom Zoll zurückgehalten (DO3), dem Absender zugestellt (DI2), Verfolgung ohne Zustellung beendet & Status \glqq Zustellproblem\grqq{}, die Bestellung wird weiter verfolgt \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Eine Bestellung mit Zustellproblem wechselt nicht zurück zu \glqq versandt\grqq{}: Nur eine Zustellung an den Empfänger setzt sie auf \glqq zugestellt\grqq{}.
+
+\section{Sendungsverfolgung im Back Office}
+
+\subsection{Bestellseite}
+
+Der Reiter \ui{La Poste Suivi} der Bestellseite zeigt die Sendungsnummer, Datum und Beschreibung des letzten Ereignisses sowie eine Schaltfläche zur Sendungsverfolgung auf der Website von La Poste.
+
+\screenshot{\img{order-tab.png}}{Reiter La Poste Suivi der Bestellseite}
+
+\subsection{Bestellliste}
+
+Die Spalte \ui{Tracking number} unter \ui{Bestellungen > Bestellungen} zeigt die Sendungsnummer jeder Bestellung.
+
+\screenshot{\img{orders-list.png}}{Spalte Tracking number der Bestellliste}
+
+\subsection{Bestellungen > La Poste Suivi}
+
+Diese Seite listet die vom Modul verfolgten Bestellungen mit dem letzten Ereignis jedes Pakets. Sie zeigt das Ergebnis der letzten Ausführung der geplanten Aufgabe: Führen Sie die Aufgabe aus, um sie zu aktualisieren.
+
+\screenshot{\img{admin-tab.png}}{Seite Bestellungen > La Poste Suivi}
+
+\section{Sendungsverfolgung für den Kunden}
+
+Unter \ui{Mein Konto > Bestellverlauf} zeigen die Details einer verfolgten Bestellung die Sendungsnummer, das letzte Ereignis und eine Schaltfläche \ui{Track} zur Website von La Poste.
+
+\screenshot{\img{front-order.png}}{Sendungsverfolgung in den Bestelldetails, Kundenseite}
+
+\section{Fehlerbehebung}
+
+\begin{description}
+  \item[Keine Bestellung wird verfolgt] Prüfen Sie die gewählten Versanddienste, ob die Bestellung eine Sendungsnummer hat, ob sie jünger als die Grenze ist und ob ihr Status nicht ausgeschlossen ist.
+  \item[Die geplante Aufgabe antwortet mit 403] Das Token der Adresse ist falsch. Kopieren Sie die Adresse erneut aus dem Reiter \ui{Settings}.
+  \item[Authentifizierungsfehler der API] Prüfen Sie den X-Okapi-Key und Ihr Abonnement des Angebots Suivi auf der Website La Poste Developer.
+  \item[Das Modul funktioniert nicht] Prüfen Sie, ob die PHP-Erweiterung cURL aktiv ist. Aktivieren Sie den Debug-Modus in einem Testshop, um die Fehler zu sehen.
+\end{description}
+
+\section{Support und Mitwirkung}
+
+Dieses kostenlose Modul wird \glqq wie besehen\grqq{} bereitgestellt, ohne Gewährleistung und ohne technischen Support. Ihr Webmaster oder Ihre Webagentur kann es an Ihren Shop anpassen.
+
+Um einen Fehler zu melden, eröffnen Sie ein Issue auf \url{\lpsrepository/issues} mit Ihren Versionen von PrestaShop, PHP und dem Modul. Veröffentlichen Sie niemals Ihren API-Schlüssel. Beiträge sind als Pull Request im selben Repository willkommen.
+
+\section{Lizenz und Herkunft}
+
+Das Modul wird unter der Lizenz Creative Commons Namensnennung -- Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0) verbreitet: \url{https://creativecommons.org/licenses/by-sa/4.0/deed.de}.
+
+Es basiert auf dem Modul La Poste Suivi von Alexandre Debusschere (debuss-a), Copyright \copyright{} 2018 Common-Services, und wurde seit Version 2.2.0 verändert. Diese Version wird unabhängig auf \url{\lpsrepository} gepflegt und ist nicht mit Common-Services verbunden.
+
+\end{document}

@@ -127,4 +127,39 @@ class LaPosteSuiviTools
 
         return $overrides;
     }
+
+    /**
+     * Languages of the PDF documentation (documentation/src/lapostesuivi-<iso>.tex).
+     */
+    public static $documentation_languages = array('fr', 'en', 'es', 'de');
+
+    /**
+     * Links to the PDF documentation, the language of the employee first (English when it has no documentation).
+     *
+     * The PDF files are generated when a release is built and shipped in its zip. A module installed from the source
+     * code has none: the links then point to the files attached to the latest release on GitHub.
+     *
+     * @param string $local_path absolute path of the module, with a trailing slash
+     * @param string $module_uri URI of the module, with a trailing slash
+     * @param string $iso_code language of the employee
+     * @return array iso code => URL
+     */
+    public static function getDocumentationLinks($local_path, $module_uri, $iso_code)
+    {
+        $iso_code = strtolower((string)$iso_code);
+        $first = in_array($iso_code, self::$documentation_languages) ? $iso_code : 'en';
+        $languages = array_unique(array_merge(array($first), self::$documentation_languages));
+
+        $links = array();
+        foreach ($languages as $language) {
+            $file = 'lapostesuivi-'.$language.'.pdf';
+            if (is_file($local_path.'documentation/'.$file)) {
+                $links[$language] = $module_uri.'documentation/'.$file;
+            } else {
+                $links[$language] = LaPosteSuiviConstantInterface::REPOSITORY_URL.'/releases/latest/download/'.$file;
+            }
+        }
+
+        return $links;
+    }
 }
