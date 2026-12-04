@@ -65,7 +65,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $this->name = 'lapostesuivi';
         $this->tab = 'shipping_logistics';
-        $this->version = '2.2.1';
+        $this->version = '2.2.2';
         $this->author = 'debuss-a';
         $this->need_instance = 0;
         $this->bootstrap = true;
