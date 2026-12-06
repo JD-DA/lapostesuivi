@@ -60,8 +60,8 @@ Abra la configuración desde \ui{Módulos > Gestor de módulos}, botón \ui{Conf
 \subsection{Authentication (autenticación)}
 
 \begin{description}
-  \item[X-Okapi-Key] la clave de su proyecto en el sitio web La Poste Developer. Autentica cada llamada a la API Suivi.
-  \item[Debug mode] muestra trazas y errores detallados. Manténgalo desactivado en producción.
+  \item[X-Okapi-Key] la clave de su proyecto en el sitio web La Poste Developer. Autentica cada llamada a la API Suivi. Una vez guardada, ya no se muestra (solo sus 4~últimos caracteres): deje el campo vacío para conservarla.
+  \item[Debug mode] muestra los errores PHP detallados en la respuesta de la tarea programada (no en las páginas de la tienda). Manténgalo desactivado en producción.
 \end{description}
 
 \screenshot{\img{config-authentication.png}}{Pestaña Authentication}
@@ -79,7 +79,7 @@ Seleccione los transportistas cuyos paquetes sigue La Poste. Solo se siguen los 
   \item[Shipped order state] estado aplicado cuando La Poste se ha hecho cargo del paquete (normalmente ``Enviado''). Se aplica una sola vez por pedido.
   \item[Delivered order state] estado aplicado cuando el paquete se entrega al destinatario (normalmente ``Entregado''). Un pedido entregado deja de seguirse y su estado ya no cambia.
   \item[Delivery incident order state] estado aplicado cuando La Poste termina el seguimiento sin entregar al destinatario. Por defecto, el estado ``Delivery incident'' creado por el módulo, que no envía correo al cliente. Elija ``Do not change the order state'' para conservar el estado actual.
-  \item[Order State that should not be tracked] los pedidos en estos estados no se siguen, por ejemplo ``Cancelado'' o ``Reembolsado''.
+  \item[Order State that should not be tracked] los pedidos en estos estados no se siguen, por ejemplo ``Cancelado'' o ``Reembolsado''. En la instalación se excluyen los estados Cancelado, Reembolsado y Error en el pago.
 \end{description}
 
 \screenshot{\img{config-status.png}}{Pestaña Status}
@@ -93,7 +93,9 @@ Seleccione los transportistas cuyos paquetes sigue La Poste. Solo se siguen los 
   \item[Cron task] dirección que debe llamarse cada 4~horas, desde su servidor o un servicio de tareas programadas en línea. Si el módulo ``Gestor de tareas cron'' de PrestaShop está instalado, un botón añade la tarea con un clic.
 \end{description}
 
-La dirección tiene la forma \texttt{https://su-tienda.es/module/lapostesuivi/cron?token=XXXX}. El token es propio de su tienda: no lo comparta.
+La dirección tiene la forma \texttt{https://su-tienda.es/module/lapostesuivi/cron?token=XXXX}. El token es propio de su tienda: no lo comparta. Si ha podido filtrarse, el botón \ui{Generate a new URL} lo sustituye; la dirección anterior deja de funcionar de inmediato y la tarea del módulo ``Cronjobs'' se actualiza (cualquier otra tarea programada debe actualizarse a mano).
+
+El seguimiento se ejecuta como máximo una vez cada 5~minutos y nunca dos veces a la vez: una llamada demasiado próxima recibe una respuesta 429. La API se llama por lotes de 10~paquetes, como máximo un lote por segundo (límite de la oferta gratuita).
 
 \screenshot{\img{config-settings.png}}{Pestaña Settings}
 

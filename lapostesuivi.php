@@ -65,7 +65,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $this->name = 'lapostesuivi';
         $this->tab = 'shipping_logistics';
-        $this->version = '2.2.2';
+        $this->version = '2.2.3';
         $this->author = 'debuss-a';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -80,11 +80,6 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
 
         $this->hooks_handler = new LaPosteSuiviHooksHandler($this);
         $this->config_handler = new LaPosteSuiviConfigurationHandler($this);
-
-        if (Configuration::get('LPS_DEBUG') && !_PS_MODE_DEV_) {
-            @ini_set('display_errors', 'on');
-            @error_reporting(E_ALL);
-        }
 
         $this->setStatusCodeTranslation();
     }
@@ -121,6 +116,10 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
             Configuration::updateValue('LPS_TRACKING_DEADLINE', '14') &&
             Configuration::updateValue('LPS_DEBUG', 0) &&
             Configuration::updateValue('LPS_TOKEN', LaPosteSuiviTools::generateToken()) &&
+            Configuration::updateValue(
+                'LPS_SELECTED_STATUS',
+                serialize(LaPosteSuiviTools::getDefaultExcludedStates())
+            ) &&
             LaPosteSuiviOrderState::installIncidentState();
     }
 
@@ -144,6 +143,7 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
             Configuration::deleteByName('LPS_SHIPPED_ORDER_STATE') &&
             Configuration::deleteByName('LPS_INCIDENT_ORDER_STATE') &&
             Configuration::deleteByName('LPS_EMPLOYEE_ID') &&
+            Configuration::deleteByName('LPS_CRON_LAST_RUN') &&
             Configuration::deleteByName('LPS_DEBUG');
     }
 
@@ -174,7 +174,13 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
     {
         $output = '';
 
-        if (Tools::isSubmit('submitLaPosteSuiviModule')) {
+        if (Tools::isSubmit('submitLaPosteSuiviRegenerateToken')) {
+            $output .= LaPosteSuiviTools::regenerateToken() ?
+                $this->displayConfirmation(
+                    $this->l('New cron task URL generated. Update your cron task if it does not use the Cronjobs module.')
+                ) :
+                $this->displayError($this->l('Unable to generate a new cron task URL.'));
+        } elseif (Tools::isSubmit('submitLaPosteSuiviModule')) {
             $output .= $this->postProcess();
         }
 
@@ -211,7 +217,11 @@ class LaPosteSuivi extends Module implements LaPosteSuiviConstantInterface
         LaPosteSuiviTab::create();
 
         $success = true;
-        $success &= Configuration::updateValue('LPS_X_OKAPI_KEY', trim((string)Tools::getValue('LPS_X_OKAPI_KEY')));
+        // The key is never displayed again (password field): an empty field keeps the saved key.
+        $x_okapi_key = trim((string)Tools::getValue('LPS_X_OKAPI_KEY'));
+        if (strlen($x_okapi_key)) {
+            $success &= Configuration::updateValue('LPS_X_OKAPI_KEY', $x_okapi_key);
+        }
         $success &= Configuration::updateValue(
             'LPS_SELECTED_CARRIERS',
             serialize(array_map('intval', (array)Tools::getValue('carriers_selected')))
