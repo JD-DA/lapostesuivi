@@ -58,6 +58,31 @@ class CronControllerTest extends IntegrationTestCase
         $this->assertStringContainsString('Tracking ended on', $body);
     }
 
+    public function testCronDoesNotRunTwiceWithinFiveMinutes()
+    {
+        $this->prepareOrder('8K00009775862', (int)Configuration::get('PS_OS_SHIPPING'));
+        Configuration::updateValue('LPS_SELECTED_CARRIERS', '');
+
+        list($http_code, $body) = $this->get(array('token' => Configuration::get('LPS_TOKEN')));
+        $this->assertSame(200, $http_code, $body);
+
+        Configuration::loadConfiguration();
+        $this->assertGreaterThan(0, (int)Configuration::getGlobalValue('LPS_CRON_LAST_RUN'));
+
+        list($http_code, $body) = $this->get(array('token' => Configuration::get('LPS_TOKEN')));
+        $this->assertSame(429, $http_code, $body);
+        $this->assertStringContainsString('less than 5 minutes ago', $body);
+    }
+
+    public function testWrongTokenDoesNotBlockTheNextRun()
+    {
+        $this->get(array('token' => 'wrong'));
+
+        // Written by the web server, read it again from the database.
+        Configuration::loadConfiguration();
+        $this->assertSame(0, (int)Configuration::getGlobalValue('LPS_CRON_LAST_RUN'));
+    }
+
     /**
      * Calls the real API. Without a valid key (CI) the order is skipped with an error code, which must not break the
      * cron task.

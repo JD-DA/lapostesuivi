@@ -26,6 +26,10 @@ abstract class IntegrationTestCase extends TestCase
         // Never send emails from the tests.
         Configuration::updateValue('PS_MAIL_METHOD', 3);
 
+        // The cron task refuses to run twice within 5 minutes, the tests call it several times. The web server wrote
+        // the value, this process may still have 0 in cache and updateValue() would then skip the write.
+        Configuration::deleteByName('LPS_CRON_LAST_RUN');
+
         Configuration::updateValue('LPS_SHIPPED_ORDER_STATE', (int)Configuration::get('PS_OS_SHIPPING'));
         Configuration::updateValue('LPS_DELIVERED_ORDER_STATE', (int)Configuration::get('PS_OS_DELIVERED'));
         Configuration::updateValue('LPS_SELECTED_STATUS', serialize(array()));

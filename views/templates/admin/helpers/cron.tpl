@@ -4,7 +4,16 @@
 * @license   CC BY-SA 4.0
 *}
 
-<input type="text" id="module_cron_url" value="{$cron_url|escape:'htmlall':'UTF-8'}" title="Cron URL"><br>
+<input type="text" id="module_cron_url" value="{$cron_url|escape:'htmlall':'UTF-8'}" title="Cron URL" readonly><br>
+
+<button type="submit" name="submitLaPosteSuiviRegenerateToken" class="btn btn-default"
+        onclick="return confirm('{l s='The current cron task URL will stop working. Continue?' mod='lapostesuivi' js=1}');">
+    <i class="icon-refresh"></i> {l s='Generate a new URL' mod='lapostesuivi'}
+</button>
+<p class="help-block">
+    {l s='Keep this URL secret. If it may have leaked, generate a new one: the old one stops working at once.' mod='lapostesuivi'}<br>
+    {l s='The tracking runs at most once every 5 minutes.' mod='lapostesuivi'}
+</p>
 
 {if $cronjobs_is_installed}
     <input type="hidden" id="cronjobs_url" value="{$cronjobs_url|escape:'htmlall':'UTF-8'}">

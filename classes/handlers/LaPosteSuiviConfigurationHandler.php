@@ -104,7 +104,7 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
         }
 
         return array(
-            'LPS_X_OKAPI_KEY' => Configuration::get('LPS_X_OKAPI_KEY'),
+            'LPS_X_OKAPI_KEY' => '',
             'LPS_TRACKING_DEADLINE' => Configuration::get('LPS_TRACKING_DEADLINE'),
             'LPS_SELECTED_STATUS' => Configuration::get('LPS_SELECTED_STATUS'),
             'LPS_EMPLOYEE_ID' => Configuration::get('LPS_EMPLOYEE_ID'),
@@ -137,11 +137,13 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
                     'name' => 'selected_tab'
                 ),
                 array(
-                    'type' => 'text',
-                    'prefix' => '<i class="icon icon-key"></i>',
+                    // Never sent back to the browser: an empty field keeps the saved key.
+                    'type' => 'password',
                     'name' => 'LPS_X_OKAPI_KEY',
                     'label' => 'X-Okapi-Key',
+                    'autocomplete' => false,
                     'desc' => array(
+                        $this->getSavedKeyDescription(),
                         $this->l('This is your personal security key that allows you to use the La Poste API.'),
                         $this->l('To get your X-Okapi-Key, create an account on La Poste Developer website : '),
                         '<a href="https://developer.laposte.fr/products/suivi/latest" target="_blank">'.
@@ -313,6 +315,24 @@ class LaPosteSuiviConfigurationHandler implements LaPosteSuiviConstantInterface
         );
 
         return $fields_form;
+    }
+
+    /**
+     * The saved key is masked, only its last 4 characters are shown so the merchant knows which one is used.
+     *
+     * @return string
+     */
+    protected function getSavedKeyDescription()
+    {
+        $key = (string)Configuration::get('LPS_X_OKAPI_KEY');
+        if (!strlen($key)) {
+            return $this->l('No key saved yet.');
+        }
+
+        return sprintf(
+            $this->l('A key ending with %s is saved. Leave the field empty to keep it.'),
+            Tools::substr($key, -4)
+        );
     }
 
     /**
