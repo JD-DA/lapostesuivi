@@ -77,7 +77,7 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
             LEFT JOIN `'._DB_PREFIX_.'order_carrier` oc ON oc.`id_order_carrier` = (
                 SELECT MAX(oc2.`id_order_carrier`)
                 FROM `'._DB_PREFIX_.'order_carrier` oc2
-                WHERE oc2.`tracking_number` = a.`code`
+                WHERE REPLACE(oc2.`tracking_number`, " ", "") = a.`code`
             )
             LEFT JOIN `'._DB_PREFIX_.'orders` o ON o.`id_order` = oc.`id_order`
             LEFT JOIN `'._DB_PREFIX_.'customer` cs ON cs.`id_customer` = o.`id_customer`
@@ -89,6 +89,12 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
                 AND osl.`id_lang` = '.(int)$this->context->language->id.'
             LEFT JOIN `'._DB_PREFIX_.'order_state` os ON os.`id_order_state` = o.`current_state`
         ';
+
+        // Multistore: an employee only sees the trackings of the orders of their shops.
+        if (Shop::isFeatureActive()) {
+            $this->_where = ' AND (o.`id_shop` IS NULL OR o.`id_shop` IN ('.
+                implode(', ', array_map('intval', Shop::getContextListShopID())).'))';
+        }
 
         $this->_orderBy = 'id_lapostesuivi';
         $this->_orderWay = 'DESC';
@@ -210,7 +216,10 @@ class AdminOrdersLaPosteSuiviController extends ModuleAdminController
     {
         unset($token, $name);
 
-        $this->context->smarty->assign('lps', new LaPosteSuiviWebService($id));
+        $tracking = new LaPosteSuiviWebService($id);
+        $tracking->link = LaPosteSuiviTools::sanitizeTrackingLink($tracking->link, $tracking->code);
+
+        $this->context->smarty->assign('lps', $tracking);
 
         return $this->context->smarty->fetch(
             $this->getTemplatePath().'controller/track_button.tpl'

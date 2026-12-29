@@ -88,15 +88,98 @@ class LaPosteSuiviTools
      * URL of the tracking cron task (module front controller).
      *
      * @param array $params Extra parameters
+     * @param int|null $id_shop Shop of the URL, the current one by default
      * @return string
      */
-    public static function getCronUrl(array $params = array())
+    public static function getCronUrl(array $params = array(), $id_shop = null)
     {
         return Context::getContext()->link->getModuleLink(
             'lapostesuivi',
             'cron',
-            array_merge(array('token' => Configuration::get('LPS_TOKEN')), $params)
+            array_merge(array('token' => Configuration::get('LPS_TOKEN')), $params),
+            null,
+            null,
+            $id_shop ? (int)$id_shop : null
         );
+    }
+
+    /**
+     * Replace the token of the cron task URL, when it may have leaked. The task of the "Cronjobs" module gets the new
+     * URL, any other cron task must be updated by hand.
+     *
+     * @return bool
+     */
+    public static function regenerateToken()
+    {
+        if (!Configuration::updateGlobalValue('LPS_TOKEN', self::generateToken())) {
+            return false;
+        }
+
+        if (!Db::getInstance()->executeS('SHOW TABLES LIKE "'._DB_PREFIX_.'cronjobs"')) {
+            return true;
+        }
+
+        $success = true;
+        $tasks = Db::getInstance()->executeS(
+            'SELECT `id_cronjob`, `id_shop`
+            FROM `'._DB_PREFIX_.'cronjobs`
+            WHERE `task` LIKE "%'.pSQL(urlencode('lapostesuivi')).'%"'
+        );
+        foreach ((array)$tasks as $task) {
+            $success &= Db::getInstance()->update(
+                'cronjobs',
+                array('task' => pSQL(urlencode(self::getCronUrl(array(), (int)$task['id_shop'])))),
+                '`id_cronjob` = '.(int)$task['id_cronjob']
+            );
+        }
+
+        return (bool)$success;
+    }
+
+    /**
+     * Order states that are never tracked by default: an order cancelled or refunded after its shipment keeps its
+     * tracking number, the module must not set it "Shipped" or "Delivered".
+     *
+     * @return int[]
+     */
+    public static function getDefaultExcludedStates()
+    {
+        $states = array();
+        foreach (array('PS_OS_CANCELED', 'PS_OS_REFUND', 'PS_OS_ERROR') as $key) {
+            if ((int)Configuration::get($key)) {
+                $states[] = (int)Configuration::get($key);
+            }
+        }
+
+        return $states;
+    }
+
+    /**
+     * Tracking number without the spaces the merchant may type ("8K 0000 9775 862").
+     *
+     * @param string|null $tracking_number
+     * @return string
+     */
+    public static function normalizeTrackingNumber($tracking_number)
+    {
+        return preg_replace('/\s+/', '', (string)$tracking_number);
+    }
+
+    /**
+     * Tracking link to display: only a http(s) URL returned by the API, else the La Poste tracking page.
+     *
+     * @param string|null $link
+     * @param string $tracking_number
+     * @return string
+     */
+    public static function sanitizeTrackingLink($link, $tracking_number)
+    {
+        $link = trim((string)$link);
+        if ($link !== '' && preg_match('#^https?://[^\s"\'<>]+$#i', $link)) {
+            return $link;
+        }
+
+        return 'https://www.laposte.fr/outils/suivre-vos-envois?code='.urlencode((string)$tracking_number);
     }
 
     /**

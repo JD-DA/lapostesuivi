@@ -5,6 +5,10 @@
  * @license   CC BY-SA 4.0
  */
 
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
 $sql = array();
 
 $sql[] = 'CREATE TABLE IF NOT EXISTS `'._DB_PREFIX_.'lapostesuivi` (

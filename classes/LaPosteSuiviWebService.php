@@ -19,6 +19,9 @@ class LaPosteSuiviWebService extends ObjectModel
 
     const USER_AGENT = 'Mozilla/5.0 (Windows; U; Windows NT 5.1; en-US; rv:1.8.1.1) Gecko/20061204 Firefox/2.0.0.1';
 
+    /** Limit of the La Poste API (Freemium plan). */
+    const REQUESTS_PER_SECOND = 10;
+
     const LANG_FR = 'fr_FR';
     const LANG_DE = 'de_DE';
     const LANG_EN = 'en_GB';
@@ -126,8 +129,15 @@ class LaPosteSuiviWebService extends ObjectModel
 
         $results = array();
 
-        // Small batches to stay polite with the API.
-        foreach (array_chunk($requests, 10, true) as $chunk) {
+        // Batches of 10 requests, one batch per second at most: the API allows 10 calls per second (Freemium plan).
+        $batch_started_at = 0;
+        foreach (array_chunk($requests, self::REQUESTS_PER_SECOND, true) as $chunk) {
+            $wait = $batch_started_at + 1 - microtime(true);
+            if ($batch_started_at && $wait > 0) {
+                usleep((int)ceil($wait * 1000000));
+            }
+            $batch_started_at = microtime(true);
+
             $multi_curl = array();
             $curl = curl_multi_init();
 
@@ -258,7 +268,7 @@ class LaPosteSuiviWebService extends ObjectModel
 
         $orders = array();
         foreach ((array)$rows as $row) {
-            $orders[(int)$row['id_order']] = str_replace(' ', '', $row['tracking_number']);
+            $orders[(int)$row['id_order']] = LaPosteSuiviTools::normalizeTrackingNumber($row['tracking_number']);
         }
 
         return $orders;
@@ -277,6 +287,8 @@ class LaPosteSuiviWebService extends ObjectModel
                 $this->link
             );
         }
+
+        $this->link = LaPosteSuiviTools::sanitizeTrackingLink($this->link, $this->code);
     }
 
     /**

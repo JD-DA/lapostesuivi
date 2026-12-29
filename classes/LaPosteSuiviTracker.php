@@ -18,6 +18,45 @@ if (!defined('_PS_VERSION_')) {
 class LaPosteSuiviTracker
 {
 
+    /** Minimum time between two runs of the cron task, in seconds. */
+    const MIN_INTERVAL = 300;
+
+    /**
+     * Lock the tracking so two cron tasks never run at the same time.
+     *
+     * @return resource|false The lock to give to releaseLock(), false when another run holds it.
+     */
+    public static function acquireLock()
+    {
+        $dir = defined('_PS_CACHE_DIR_') && is_dir(_PS_CACHE_DIR_) && is_writable(_PS_CACHE_DIR_) ?
+            _PS_CACHE_DIR_ : sys_get_temp_dir();
+        $handle = @fopen(rtrim($dir, '/\\').'/lapostesuivi-cron.lock', 'c');
+
+        // Without a lock file the tracking still runs, the minimum interval between two runs remains.
+        if (!$handle) {
+            return true;
+        }
+
+        if (!flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            return false;
+        }
+
+        return $handle;
+    }
+
+    /**
+     * @param resource|bool $lock
+     */
+    public static function releaseLock($lock)
+    {
+        if (is_resource($lock)) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
     /** @var string[] */
     protected $log = array();
 
@@ -67,6 +106,9 @@ class LaPosteSuiviTracker
 
             return true;
         }
+
+        // Batches of 10 requests, at most one batch per second (API limit) and 30 seconds per batch.
+        @set_time_limit(max(300, (int)ceil(count($orders) / 10) * 35));
 
         $requests = array();
         foreach ($orders as $id_order => $tracking_number) {

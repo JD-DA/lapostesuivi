@@ -60,8 +60,8 @@ Die Adresse der geplanten Aufgabe hat sich in Version 2.2.0 geändert. Die Aktua
 \subsection{Authentication (Authentifizierung)}
 
 \begin{description}
-  \item[X-Okapi-Key] der Schlüssel Ihres Projekts auf der Website La Poste Developer. Er authentifiziert jeden Aufruf der Suivi-API.
-  \item[Debug mode] zeigt Ablaufprotokolle und detaillierte Fehler an. Lassen Sie ihn im Produktivbetrieb deaktiviert.
+  \item[X-Okapi-Key] der Schlüssel Ihres Projekts auf der Website La Poste Developer. Er authentifiziert jeden Aufruf der Suivi-API. Nach dem Speichern wird er nicht mehr angezeigt (nur seine letzten 4~Zeichen): Lassen Sie das Feld leer, um ihn zu behalten.
+  \item[Debug mode] zeigt detaillierte PHP-Fehler in der Antwort der geplanten Aufgabe an (nicht auf den Seiten des Shops). Lassen Sie ihn im Produktivbetrieb deaktiviert.
 \end{description}
 
 \screenshot{\img{config-authentication.png}}{Reiter Authentication}
@@ -79,7 +79,7 @@ Wählen Sie die Versanddienste, deren Pakete von La Poste verfolgt werden. Nur B
   \item[Shipped order state] Status, der gesetzt wird, wenn La Poste das Paket übernommen hat (meist \glqq Versandt\grqq{}). Er wird pro Bestellung nur einmal gesetzt.
   \item[Delivered order state] Status, der gesetzt wird, wenn das Paket dem Empfänger zugestellt wurde (meist \glqq Zugestellt\grqq{}). Eine zugestellte Bestellung wird nicht mehr verfolgt und ihr Status ändert sich nicht mehr.
   \item[Delivery incident order state] Status, der gesetzt wird, wenn La Poste die Sendungsverfolgung ohne Zustellung an den Empfänger beendet. Standardmäßig der vom Modul angelegte Status \glqq Delivery incident\grqq{}, der keine E-Mail an den Kunden sendet. Wählen Sie \glqq Do not change the order state\grqq{}, um den aktuellen Status beizubehalten.
-  \item[Order State that should not be tracked] Bestellungen in diesen Status werden nicht verfolgt, zum Beispiel \glqq Storniert\grqq{} oder \glqq Erstattet\grqq{}.
+  \item[Order State that should not be tracked] Bestellungen in diesen Status werden nicht verfolgt, zum Beispiel \glqq Storniert\grqq{} oder \glqq Erstattet\grqq{}. Bei der Installation werden die Status Storniert, Erstattet und Zahlungsfehler ausgeschlossen.
 \end{description}
 
 \screenshot{\img{config-status.png}}{Reiter Status}
@@ -93,7 +93,9 @@ Wählen Sie die Versanddienste, deren Pakete von La Poste verfolgt werden. Nur B
   \item[Cron task] Adresse, die alle 4~Stunden aufgerufen werden muss, von Ihrem Server oder einem Online-Cron-Dienst. Ist das PrestaShop-Modul \glqq Cron-Aufgaben-Manager\grqq{} installiert, fügt eine Schaltfläche die Aufgabe mit einem Klick hinzu.
 \end{description}
 
-Die Adresse hat die Form \texttt{https://ihr-shop.de/module/lapostesuivi/cron?token=XXXX}. Das Token gehört zu Ihrem Shop: Geben Sie es nicht weiter.
+Die Adresse hat die Form \texttt{https://ihr-shop.de/module/lapostesuivi/cron?token=XXXX}. Das Token gehört zu Ihrem Shop: Geben Sie es nicht weiter. Falls es bekannt geworden sein könnte, ersetzt die Schaltfläche \ui{Generate a new URL} es; die alte Adresse funktioniert sofort nicht mehr und die Aufgabe des Moduls \glqq Cronjobs\grqq{} wird aktualisiert (jede andere geplante Aufgabe muss von Hand angepasst werden).
+
+Die Sendungsverfolgung läuft höchstens einmal alle 5~Minuten und nie zweimal gleichzeitig: Ein zu früher Aufruf erhält die Antwort 429. Die API wird in Gruppen von 10~Paketen aufgerufen, höchstens eine Gruppe pro Sekunde (Grenze des kostenlosen Angebots).
 
 \screenshot{\img{config-settings.png}}{Reiter Settings}
 

@@ -55,8 +55,8 @@ Open the configuration from \ui{Modules > Module Manager}, \ui{Configure} button
 \subsection{Authentication}
 
 \begin{description}
-  \item[X-Okapi-Key] the key of your project on the La Poste Developer website. It authenticates every call to the Suivi API.
-  \item[Debug mode] shows traces and detailed errors. Keep it disabled in production.
+  \item[X-Okapi-Key] the key of your project on the La Poste Developer website. It authenticates every call to the Suivi API. Once saved, it is no longer displayed (only its last 4~characters): leave the field empty to keep it.
+  \item[Debug mode] shows detailed PHP errors in the answer of the cron task (not on the pages of the shop). Keep it disabled in production.
 \end{description}
 
 \screenshot{\img{config-authentication.png}}{Authentication tab}
@@ -74,7 +74,7 @@ Select the carriers whose parcels are tracked by La Poste. Only the orders place
   \item[Shipped order state] state set when La Poste has taken the parcel over (usually ``Shipped''). It is set only once per order.
   \item[Delivered order state] state set when the parcel is delivered to the recipient (usually ``Delivered''). A delivered order is no longer tracked and its state no longer changes.
   \item[Delivery incident order state] state set when La Poste ends the tracking without delivering the recipient. By default, the ``Delivery incident'' state created by the module, which sends no email to the customer. Choose ``Do not change the order state'' to keep the current state.
-  \item[Order State that should not be tracked] orders in these states are not tracked, for instance ``Canceled'' or ``Refunded''.
+  \item[Order State that should not be tracked] orders in these states are not tracked, for instance ``Canceled'' or ``Refunded''. On installation, the Canceled, Refunded and Payment error states are excluded.
 \end{description}
 
 \screenshot{\img{config-status.png}}{Status tab}
@@ -88,7 +88,9 @@ Select the carriers whose parcels are tracked by La Poste. Only the orders place
   \item[Cron task] address to call every 4~hours, from your server or an online cron service. When the PrestaShop ``Cron tasks manager'' module is installed, a button adds the task to it with one click.
 \end{description}
 
-The address looks like \texttt{https://your-shop.com/module/lapostesuivi/cron?token=XXXX}. The token belongs to your shop: do not share it.
+The address looks like \texttt{https://your-shop.com/module/lapostesuivi/cron?token=XXXX}. The token belongs to your shop: do not share it. If it may have leaked, the \ui{Generate a new URL} button replaces it; the old address stops working at once and the task of the ``Cronjobs'' module is updated (any other cron task must be updated by hand).
+
+The tracking runs at most once every 5~minutes, and never twice at the same time: a call that comes too early gets a 429 answer. The API is called in batches of 10~packages, at most one batch per second (limit of the free plan).
 
 \screenshot{\img{config-settings.png}}{Settings tab}
 

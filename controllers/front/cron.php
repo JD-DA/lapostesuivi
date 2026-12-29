@@ -52,10 +52,44 @@ class LaPosteSuiviCronModuleFrontController extends ModuleFrontController
             exit;
         }
 
-        @set_time_limit(300);
+        // Debug mode shows the PHP errors of the cron task only, never on the pages of the shop.
+        if (Configuration::get('LPS_DEBUG') && !_PS_MODE_DEV_) {
+            @ini_set('display_errors', 'on');
+            @error_reporting(E_ALL);
+        }
+
+        // Someone who knows the token must not be able to run the tracking in a loop (API quota, server load).
+        $last_run = (int)Configuration::getGlobalValue('LPS_CRON_LAST_RUN');
+        $wait = $last_run + LaPosteSuiviTracker::MIN_INTERVAL - time();
+        if ($last_run && $wait > 0) {
+            header('HTTP/1.1 429 Too Many Requests');
+            header('Retry-After: '.$wait);
+            header('Content-Type: text/plain; charset=utf-8');
+            $this->ajaxRender(sprintf(
+                "The tracking already ran less than %d minutes ago, try again in %d seconds.\n",
+                LaPosteSuiviTracker::MIN_INTERVAL / 60,
+                $wait
+            ));
+
+            exit;
+        }
+
+        // Two runs at the same time (Cronjobs module and a server cron task) could change an order state twice.
+        $lock = LaPosteSuiviTracker::acquireLock();
+        if (!$lock) {
+            header('HTTP/1.1 409 Conflict');
+            header('Content-Type: text/plain; charset=utf-8');
+            $this->ajaxRender("The tracking is already running.\n");
+
+            exit;
+        }
+
+        Configuration::updateGlobalValue('LPS_CRON_LAST_RUN', time());
 
         $tracker = new LaPosteSuiviTracker();
         $success = $tracker->run();
+
+        LaPosteSuiviTracker::releaseLock($lock);
 
         if (!$success) {
             header('HTTP/1.1 500 Internal Server Error');

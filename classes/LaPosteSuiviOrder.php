@@ -53,6 +53,8 @@ class LaPosteSuiviOrder extends Order
     }
 
     /**
+     * Tracking number of the order, without spaces (the key of the lapostesuivi table).
+     *
      * @return string|null
      * @throws PrestaShopDatabaseException
      * @throws PrestaShopException
@@ -60,7 +62,7 @@ class LaPosteSuiviOrder extends Order
     public function getOrderTrackingNumber()
     {
         if (isset($this->shipping_number) && !empty($this->shipping_number)) {
-            return $this->shipping_number;
+            return LaPosteSuiviTools::normalizeTrackingNumber($this->shipping_number);
         }
 
         $id_order_carrier = (int)Db::getInstance()->getValue(
@@ -72,7 +74,7 @@ class LaPosteSuiviOrder extends Order
 
         $order_carrier = new OrderCarrier($id_order_carrier);
         if (Validate::isLoadedObject($order_carrier) && $order_carrier->tracking_number) {
-            return $order_carrier->tracking_number;
+            return LaPosteSuiviTools::normalizeTrackingNumber($order_carrier->tracking_number) ?: null;
         }
 
         return null;

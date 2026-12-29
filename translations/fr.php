@@ -93,3 +93,11 @@ $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_12007e1d59
 $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_ec53a8c4f07baed5d8825072c89799be'] = 'État';
 $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_88082c48100d1344889014925f77cbaf'] = 'Numéro de suivi';
 $_MODULE['<{lapostesuivi}prestashop>adminorderslapostesuivicontroller_4c2a8fe7eaf24721cc7a9f0175115bd4'] = 'Message';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuivi_dfae7c6ebdf3eec5eb96241faa123470'] = 'Nouvelle URL de tâche cron générée. Mettez à jour votre tâche cron si elle n\'utilise pas le module Éditeur de tâches cron.';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuivi_5a5216630d9b963d179a784609950eca'] = 'Impossible de générer une nouvelle URL de tâche cron.';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_6f4bdcce737ea3adf4a9b4ba6050357d'] = 'Aucune clé enregistrée.';
+$_MODULE['<{lapostesuivi}prestashop>lapostesuiviconfigurationhandler_643cbe2b1bb8d0258b1525e598384ecc'] = 'Une clé se terminant par %s est enregistrée. Laissez le champ vide pour la conserver.';
+$_MODULE['<{lapostesuivi}prestashop>cron_0e19ca9a077430bcb65d6eee1e372888'] = 'L\'URL actuelle de la tâche cron ne fonctionnera plus. Continuer ?';
+$_MODULE['<{lapostesuivi}prestashop>cron_2bdb306024af7f59887fcff8744e3c9e'] = 'Générer une nouvelle URL';
+$_MODULE['<{lapostesuivi}prestashop>cron_06b6b8db4fe6e38a9cee6cbbec65bae8'] = 'Gardez cette URL secrète. Si elle a pu fuiter, générez-en une nouvelle : l\'ancienne cesse aussitôt de fonctionner.';
+$_MODULE['<{lapostesuivi}prestashop>cron_a0a7e1775a5d0f6c870ffb472610ba5b'] = 'Le suivi s\'exécute au plus une fois toutes les 5 minutes.';

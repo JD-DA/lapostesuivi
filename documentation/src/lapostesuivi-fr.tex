@@ -55,8 +55,8 @@ Ouvrez la configuration depuis \ui{Modules > Gestionnaire de modules}, bouton \u
 \subsection{Authentification}
 
 \begin{description}
-  \item[X-Okapi-Key] la clé de votre projet sur le site La Poste Developer. Elle authentifie chaque appel à l'API Suivi.
-  \item[Mode debug] affiche les traces et les erreurs détaillées. Laissez-le désactivé en production.
+  \item[X-Okapi-Key] la clé de votre projet sur le site La Poste Developer. Elle authentifie chaque appel à l'API Suivi. Une fois enregistrée, elle n'est plus affichée (seuls ses 4~derniers caractères) : laissez le champ vide pour la conserver.
+  \item[Mode debug] affiche les erreurs PHP détaillées dans la réponse de la tâche planifiée (pas sur les pages de la boutique). Laissez-le désactivé en production.
 \end{description}
 
 \screenshot{\img{config-authentication.png}}{Onglet Authentification}
@@ -74,7 +74,7 @@ Sélectionnez les transporteurs dont les colis sont suivis par La Poste. Seules 
   \item[État de commande expédiée] état appliqué quand La Poste a pris le colis en charge (en général \og Expédié \fg{}). Il n'est appliqué qu'une fois par commande.
   \item[État de commande livrée] état appliqué quand le colis est distribué au destinataire (en général \og Livré \fg{}). Une commande livrée n'est plus suivie et ne change plus d'état.
   \item[État de commande en cas d'incident de livraison] état appliqué quand La Poste termine le suivi sans livrer le destinataire. Par défaut, l'état \og Incident de livraison \fg{} créé par le module, qui n'envoie pas d'e-mail au client. Choisissez \og Ne pas changer l'état de la commande \fg{} pour garder l'état actuel.
-  \item[États de commande à ne pas suivre] les commandes dans ces états ne sont pas suivies, par exemple \og Annulé \fg{} ou \og Remboursé \fg{}.
+  \item[États de commande à ne pas suivre] les commandes dans ces états ne sont pas suivies, par exemple \og Annulé \fg{} ou \og Remboursé \fg{}. À l'installation, les états Annulé, Remboursé et Erreur de paiement sont exclus.
 \end{description}
 
 \screenshot{\img{config-status.png}}{Onglet Statuts}
@@ -88,7 +88,9 @@ Sélectionnez les transporteurs dont les colis sont suivis par La Poste. Seules 
   \item[Tâche planifiée] adresse à appeler toutes les 4~heures, depuis votre serveur ou un service de tâches planifiées en ligne. Si le module \og Éditeur de tâches cron \fg{} de PrestaShop est installé, un bouton y ajoute la tâche en un clic.
 \end{description}
 
-L'adresse a la forme \texttt{https://votre-boutique.fr/module/lapostesuivi/cron?token=XXXX}. Le jeton est propre à votre boutique : ne le partagez pas.
+L'adresse a la forme \texttt{https://votre-boutique.fr/module/lapostesuivi/cron?token=XXXX}. Le jeton est propre à votre boutique : ne le partagez pas. S'il a pu fuiter, le bouton \ui{Générer une nouvelle URL} le remplace ; l'ancienne adresse cesse aussitôt de fonctionner et la tâche du module \og Éditeur de tâches cron \fg{} est mise à jour (une autre tâche planifiée doit l'être à la main).
+
+Le suivi s'exécute au plus une fois toutes les 5~minutes, et jamais deux fois en même temps : un appel trop rapproché reçoit une réponse 429. L'API est appelée par lots de 10~colis, au plus un lot par seconde (limite de l'offre gratuite).
 
 \screenshot{\img{config-settings.png}}{Onglet Paramètres}
 

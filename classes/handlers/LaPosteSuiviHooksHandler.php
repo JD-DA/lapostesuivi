@@ -237,12 +237,8 @@ class LaPosteSuiviHooksHandler implements LaPosteSuiviConstantInterface
             $tracking->status = isset($this->module->status_code[$tracking->status]) ?
                 $this->module->status_code[$tracking->status] : $this->module->status_code['INCONNU'];
 
-            if (!strlen($tracking->link)) {
-                $tracking->link = sprintf(
-                    'https://www.laposte.fr/outils/suivre-vos-envois?code=%s',
-                    urlencode($tracking_number)
-                );
-            }
+            // Rows saved by older versions were not checked.
+            $tracking->link = LaPosteSuiviTools::sanitizeTrackingLink($tracking->link, $tracking_number);
         }
 
         return $this->admin_order_trackings[$id_order] = $tracking;
@@ -261,6 +257,10 @@ class LaPosteSuiviHooksHandler implements LaPosteSuiviConstantInterface
         $order = new LaPosteSuiviOrder($params['order']->id);
 
         $tracking_number = $order->getOrderTrackingNumber();
+        if (!$tracking_number) {
+            return false;
+        }
+
         $tracking = LaPosteSuiviWebService::getInstanceFromTrackingNumber($tracking_number);
 
         if (!Validate::isLoadedObject($tracking)) {
@@ -268,6 +268,7 @@ class LaPosteSuiviHooksHandler implements LaPosteSuiviConstantInterface
         }
 
         $tracking->date = date('d-m-Y', strtotime($tracking->date));
+        $tracking->link = LaPosteSuiviTools::sanitizeTrackingLink($tracking->link, $tracking->code);
 
         Context::getContext()->smarty->assign('lps_tracking', $tracking);
 

@@ -99,6 +99,20 @@ Les tests automatiques tournent sur GitHub Actions à chaque pull request : synt
 
 ## Historique
 
+### 2.2.3
+
+Corrections de la revue de sécurité avant mise en production.
+
+* Tâche cron : bouton « Générer une nouvelle URL » pour remplacer le jeton s'il a pu fuiter (la tâche du module « Éditeur de tâches cron » est mise à jour). Le suivi s'exécute au plus une fois toutes les 5 minutes (réponse 429 sinon) et jamais deux fois en même temps (verrou, réponse 409).
+* Appels à l'API par lots de 10, au plus un lot par seconde, pour respecter la limite de l'offre gratuite (10 appels par seconde). Le temps d'exécution maximal s'adapte au nombre de commandes.
+* Le mode debug n'affiche plus les erreurs PHP sur toute la boutique, seulement dans la réponse de la tâche cron.
+* La clé X-Okapi-Key n'est plus réaffichée dans la configuration (champ masqué, 4 derniers caractères indiqués) ; un champ vide conserve la clé enregistrée.
+* À l'installation, les états Annulé, Remboursé et Erreur de paiement sont exclus du suivi. La mise à jour les exclut si aucun état n'était exclu.
+* Les numéros de suivi saisis avec des espaces sont reconnus partout (fiche commande, compte client, liste « La Poste Suivi »).
+* Le lien de suivi renvoyé par l'API n'est affiché que s'il s'agit d'une adresse http(s), sinon la page de suivi de La Poste.
+* Multiboutique : la liste « La Poste Suivi » ne montre que les commandes des boutiques de l'employé.
+* `sql/install.php` refuse un appel direct ; `index.php` ajoutés dans `classes/api/` et `classes/api/v2/`.
+
 ### 2.2.2
 
 * Documentation réécrite en LaTeX, en français, anglais, espagnol et allemand, avec captures d'écran. Les PDF sont générés et joints à chaque release GitHub, et inclus dans le zip du module. La configuration du module propose la documentation dans la langue de l'employé.
